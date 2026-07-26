@@ -175,6 +175,66 @@
   .quizchoices button.wrong { background:#ff8f8f; border-color:#d84a4a; color:#fff; }
   .quizresult { text-align:center; font-size:1.2rem; font-weight:bold; margin-top:12px; min-height:1.6em; }
   .quiznext { display:block; margin:10px auto 0; }
+  /* Watch & learn (YouTube) */
+  .ytrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .ytbtn {
+    flex:1 1 140px; text-align:center; text-decoration:none; padding:12px 10px; border-radius:14px;
+    font-weight:bold; color:#fff; font-size:.92rem; box-shadow:0 3px 10px rgba(255,0,0,.25);
+    background:linear-gradient(90deg,#e53935,#ff6b6b);
+  }
+  .ytbtn.kids { background:linear-gradient(90deg,#12b886,#38d9a9); box-shadow:0 3px 10px rgba(18,184,134,.3); }
+  .ytbtn.fun { background:linear-gradient(90deg,#7048e8,#9775fa); box-shadow:0 3px 10px rgba(112,72,232,.3); }
+  .ytbtn:active { transform:scale(.96); }
+  .ytnote { font-size:.72rem; color:#7a8aa5; margin-top:6px; }
+  /* Passport & badges */
+  .passbtn { background:linear-gradient(90deg,#12b886,#38d9a9) !important; box-shadow:0 3px 10px rgba(18,184,134,.4) !important; }
+  .pbarwrap { background:#e6eef8; border-radius:999px; height:16px; overflow:hidden; margin-top:10px; }
+  .pbar { height:100%; background:linear-gradient(90deg,#2f80ed,#56ccf2); border-radius:999px; transition:width .4s; }
+  .stampgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .stampgrid img {
+    width:44px; height:30px; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.3);
+    transform:rotate(-3deg); border:2px solid #fff; background:#eee;
+  }
+  .stampgrid img:nth-child(even){ transform:rotate(3deg); }
+  .badgegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:8px; }
+  .badge { background:#fff; border-radius:14px; padding:10px 6px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.1); border:2px solid #ffd93d; }
+  .badge.locked { opacity:.4; filter:grayscale(1); border-color:#ddd; }
+  .badge .bic { font-size:1.8rem; }
+  .badge .bname { font-weight:bold; font-size:.78rem; margin-top:4px; color:#1b4d8f; }
+  .badge .bdesc { font-size:.66rem; color:#5a6b8a; margin-top:2px; }
+  #toast {
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(140px);
+    background:#1b4d8f; color:#fff; padding:12px 22px; border-radius:999px; font-weight:bold;
+    font-family:inherit; box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .3s; z-index:99;
+    max-width:90vw; text-align:center;
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  /* Memory match */
+  .memgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
+  .memcard {
+    aspect-ratio:5/4; border:2px solid transparent; border-radius:10px; cursor:pointer; padding:2px;
+    background:linear-gradient(135deg,#2f80ed,#56ccf2); color:#fff; font-size:1.4rem;
+    font-family:inherit; font-weight:bold; box-shadow:0 2px 6px rgba(0,0,0,.15);
+    display:grid; place-items:center; overflow:hidden;
+  }
+  .memcard.up { background:#fff; color:#2b3a55; border-color:#56ccf2; }
+  .memcard.done { background:#eafbe7; border-color:#3aa655; cursor:default; }
+  .memcard img { width:100%; height:100%; object-fit:contain; border-radius:6px; }
+  .memcard span { font-size:.72rem; line-height:1.15; padding:2px; }
+  /* Watch & learn video (official YouTube embed, click-to-load) */
+  .videobox { background:#fff; border-radius:14px; overflow:hidden; margin-top:8px; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .videobox .vthumb { position:relative; display:block; width:100%; border:none; padding:0; cursor:pointer; background:#000; }
+  .videobox .vthumb img { width:100%; display:block; aspect-ratio:16/9; object-fit:cover; opacity:.92; }
+  .videobox .vplay {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:68px; height:48px; background:#e53935; border-radius:14px;
+    display:grid; place-items:center; color:#fff; font-size:1.4rem;
+    box-shadow:0 4px 14px rgba(0,0,0,.4); pointer-events:none;
+  }
+  .videobox .vthumb:active .vplay { transform:translate(-50%,-50%) scale(.9); }
+  .videobox iframe { width:100%; aspect-ratio:16/9; display:block; border:none; }
+  .videobox .vfoot { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; font-size:.75rem; color:#5a6b8a; }
+  .videobox .vfoot a { color:#1b4d8f; font-weight:bold; }
   footer { text-align:center; color:#7a8aa5; font-size:.85rem; padding:20px; }
   /* View switch + map */
   .viewswitch { text-align:center; padding:14px 16px 0; }
@@ -217,6 +277,7 @@
 <div class="searchwrap">
   <input id="search" type="search" inputmode="search" autocomplete="off" aria-label="Search for a country" placeholder="🔎 Type a country name...">
   <button class="quizbtn" onclick="openGames()">🎮 Play Games!</button>
+  <button class="quizbtn passbtn" onclick="openPassport()">🛂 My Passport</button>
 </div>
 <div class="count" id="count"></div>
 <main id="main"></main>
@@ -233,7 +294,8 @@
   Interactive map by <a href="https://jvectormap.com" target="_blank" rel="noopener">jsVectorMap</a> (MIT license), map shapes from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain) ·
   Population data © <a href="https://data.worldbank.org" target="_blank" rel="noopener">The World Bank</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ·
   Country snapshots from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) ·
-  Photos from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> — free-licensed only, author &amp; license credited under each photo
+  Photos from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> — free-licensed only, author &amp; license credited under each photo ·
+  Country videos by <a href="https://www.youtube.com/@GeographyNow" target="_blank" rel="noopener">Geography Now</a>, shown via YouTube's official embedded player (public videos with embedding enabled by the creator — nothing is copied or re-hosted)
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/jsvectormap.min.js"></script>
@@ -765,6 +827,62 @@ function loadGallery(d){
   });
 }
 
+/* ---- Watch & learn — Geography Now episodes ----
+   Every entry below was verified through YouTube's official oEmbed API:
+   the video is public, uploaded by the "Geography Now" channel, and the
+   creator has embedding enabled (i.e. sharing on other websites is allowed).
+   Playback uses YouTube's own privacy-enhanced player (youtube-nocookie.com)
+   — nothing is copied or re-hosted, and the creator keeps ads & attribution.
+   Countries whose episode failed that check simply show no video section. */
+const VIDS = {
+ad:"POOvmkhlUD4",ae:"juHLoPYaWHk",af:"ipVw772hCrM",ag:"5OpiUD3qtY8",al:"9WZ06pTuqV0",ao:"4QSmRYQBfN4",ar:"1U0N4SGL46A",at:"hKsGmyhsKFA",au:"ynHIlx5RgtI",az:"DqVPVRmRIU8",
+ba:"KO0rEwwyB0g",bb:"uvA3DUJCxpY",bd:"ljebhxk_9ys",be:"0TuMvWCbM-g",bf:"ZyATtCBNLDk",bg:"SlVmp7zBbKU",bh:"P2gHUcwZbYk",bi:"ebiGew8mYr0",bj:"y4CIn0jweuc",bn:"bNTTFmgbPZY",
+bo:"AJx1RcIO61I",br:"JFfcD-SkqIc",bs:"J9aV4Zn8JJE",bt:"v3_EezKE0WI",bw:"RJkIdd5D8HA",by:"nASqSOtXkhk",bz:"3MrYk3kCUGk",ca:"SxhUsPBFPkU",cd:"dD3ZFQ62Vxc",cf:"r4KyslvtOk4",
+cg:"xEW_fjNuXNE",ch:"xY77dfvTVpA",ci:"23ubg7QdebI",cl:"8P4Hi99hUJc",cm:"0xyR8IgjzMA",cn:"lzAESaVqix0",co:"rTsPaAIJdnw",cr:"DaBEGru_IEc",cu:"iQnhoYc2QTg",cv:"q99tzGgkd4k",
+cy:"4w_Vc_7irhM",cz:"-kaF6SnSEo8",de:"wuClZjOdT30",dj:"PbglpfzR6eA",dk:"Hp0-YP3lADk",dm:"OGaML8Gg8JQ",do:"dQv3t5VCc3U",dz:"YLY7oB_fttM",ec:"7jzB0YVBUOs",ee:"1TTPq38LyPU",
+eg:"jdNw0g7SOMc",er:"hA4ZV72wnpI",es:"swiiVM64g6Y",et:"eAB6o1rLH1w",fi:"DxxZOsfsIUM",fj:"AFf22L5ZZN4",fm:"_gSBvcYOuu4",fr:"g0QrBphsioM",ga:"KCdwJAeJ69s",gb:"_uL3a3aMdMQ",
+gd:"fHZ_cVHPRmM",ge:"YWXvDxovfM4",gh:"tzXARwHs-YQ",gm:"Vd7z3GignNU",gn:"2xc3EP_dJDs",gq:"j4nPVzyj1sM",gr:"Cp3yabqF4Uw",gt:"L1TSpYN0MBg",gw:"O_fiQTK6OCk",gy:"tr5xeKcHGqw",
+hn:"ND8PduJlN6A",hr:"Ok5LmqoromI",ht:"O0G9a2Kn6-Q",hu:"omx66rFK5yM",id:"FsXc3FcWi3g",ie:"yWZiO7YNoPQ",il:"AWKmazrRIwA",in:"vEy6tcU6eLU",iq:"YHQqsx9wsnc",ir:"2xQM4Zy5zIk",
+is:"ocE9DNZxPUk",it:"G_KMybIvv4c",jm:"LaLumU4pSf8",jo:"aWfu0BKOZ5g",jp:"j3XpfBChLyk",ke:"DWyjf9dhL4o",kg:"Wo-b_MpguLo",kh:"wufWxldBWsU",ki:"ZtoZlLj8t1c",km:"dFccny3iGbo",
+kn:"y5FPRLgQ41Q",kp:"00QUYoZHnH8",kr:"zTK119W8MBA",kw:"S_pUIeE4Eko",kz:"BElOyEjTujk",la:"dbmZQDySpzY",lb:"vvgLLqpRT6s",lc:"x8SLZvHOBvI",li:"rTiLTnWM7vQ",lk:"1WheVxmQlo0",
+lr:"HEbSlGIOX70",ls:"dgPLD_XzggY",lt:"9Yxwjy4pvsM",lu:"Bw8g_1VEEL8",lv:"3_kocBCsIbk",ly:"TBEfVYBohzc",ma:"9iqBeJnsq8U",mc:"gZ38gYvhiZA",md:"cARe_1cRj6E",me:"uBjUOtlnm5Y",
+mg:"DC-zcvoIXHo",mh:"wRzXi8DDrX8",mk:"hoBQRhNbreI",ml:"5Twr04-ViR4",mm:"xMaaUTWzv8U",mn:"TpdGIPHPBwU",mr:"QTDxrzELzmU",mt:"Qee_dxMvids",mu:"SrOwkNEHIlk",mv:"KzuWHTJWe-0",
+mw:"868K4Iq8Z-g",mx:"Kxy74EAjAec",my:"dV-H1EKmCxA",mz:"ZDo7RwB0Zdo",na:"Jim_NG0PYpc",ne:"AHeq99pojLo",ng:"h4sWFJFge54",ni:"rr65vnslEZ0",nl:"f4TmQEZzsec",no:"bAGhXcYc0o4",
+np:"8gTkgfOMkTU",nr:"B5flHlEkgrU",nz:"FtZaaKFi7RM",om:"mw-gmjzN4Fw",pa:"P722VC7b9iM",pe:"x0XCXGXGZMs",pg:"bushHvw__Mo",ph:"LVFvRNRTEd4",pk:"CqP2fiqlVok",pl:"Hn8XXPl1vjU",
+pt:"mq6L8CnNJXc",pw:"MOM09fA8miU",py:"8wbNEJjBa0k",qa:"oqfW7xn215o",ro:"ZRMbh0wSly0",rs:"1pxrIj9Xyps",ru:"K8zAbdYx9SU",rw:"_MbzQNFC2kA",sa:"tP68QwVvAZk",sb:"8Gl6iy7OEM4",
+sc:"-eRimFrm6kQ",sd:"GwcXYTX2GmA",se:"pJuq8D1NGJQ",sg:"w-z4q7F5Bcs",si:"k2MOfVOUU78",sk:"OAcbasjxljY",sl:"ff4V8L_VAwQ",sm:"SU4W_tIFbTc",sn:"mFfJ_-XadbQ",so:"8TIrJADv7iE",
+sr:"ErJ6qaRhW-c",ss:"bDuW49Lxbf4",st:"mnoZ1A4TU80",sv:"-t5uzY77zwA",sy:"8uKxaVhIte0",sz:"WqHUQMdXDQQ",td:"jJZ66hPQLe4",tg:"KtBU-HnxiCo",th:"IWoq9N4fL9k",tj:"DS6i0U5ycKA",
+tl:"Yy2OZZJwBYU",tm:"9ljMlfC3kUw",tn:"iBotvIvlCHQ",to:"6QrxqHiLPf8",tr:"BzMYQIo-0NA",tt:"f_F-EYUd4lk",tv:"H8z8glfqsm0",tz:"cygqKMAzNig",ua:"cnKU_osbg3s",ug:"bUVHrX_WmcQ",
+us:"Xp_TGilL9Sk",uy:"MQcrymQz0O8",uz:"ETshSZvnzRg",vc:"E5DV8mD9_eQ",ve:"KKLY3oO8WdQ",vn:"kn1VrzMjst8",vu:"DNBCoof4dNM",ws:"vEt3jg2XTO4",xk:"VqehKH6Eq8o",ye:"-CunzmZL1XY",
+za:"tP6G2wDrUUU",zm:"pSnCqqTSBQg",zw:"Fd3J0ZhJGQA"
+};
+function videoBox(c,name){
+  const id = VIDS[c];
+  if(!id) return "";
+  return `<div class="factrow" style="display:block">
+    <div class="label">📺 Watch &amp; learn — Geography Now episode</div>
+    <div class="videobox">
+      <button class="vthumb" aria-label="Play the Geography Now episode about ${name}" onclick="playVideo(this,'${id}')">
+        <img loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="Geography Now episode about ${name}">
+        <span class="vplay">▶</span>
+      </button>
+      <div class="vfoot"><span>Video by the Geography Now channel — plays in YouTube's own player</span>
+      <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Watch on YouTube ↗</a></div>
+    </div></div>`;
+}
+/* YouTube's embedded player requires a real page address (HTTP referrer).
+   When this file is opened straight from disk (file://) there is none and the
+   player shows "Error 153" — so in that case we open the video on YouTube
+   in a new tab instead. Once the app is hosted on a website (or served via
+   http://localhost), the video plays right inside the popup. */
+const CAN_EMBED = location.protocol === "http:" || location.protocol === "https:";
+function playVideo(btn,id){
+  if(!CAN_EMBED){ window.open("https://www.youtube.com/watch?v="+id, "_blank", "noopener"); return; }
+  btn.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="Geography Now episode"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+}
+
 /* ---- Pronunciation (browser built-in voice, free & offline) ---- */
 function say(t){
   if(!("speechSynthesis" in window)) return;
@@ -807,10 +925,12 @@ function openModal(i){
     <div class="factrow"><div class="emoji">🐾</div><div><div class="label">${OFFA.has(d.c)?"National animal · official ✅":"Famous animal · popular symbol"}</div><div class="value">${d.a}</div></div></div>
     ${x[5] ? `<div class="factrow"><div class="emoji">🏰</div><div><div class="label">Famous place</div><div class="value">${x[5]}</div></div></div>` : ""}
     <div class="factrow"><div class="emoji">✨</div><div><div class="label">What makes it special</div><div class="value">${d.f}</div></div></div>
+    ${videoBox(d.c,d.n)}
     <div id="gallerybox"></div>
     <div id="wikibox"></div>`;
   document.getElementById("overlay").classList.add("open");
   document.body.style.overflow = "hidden";
+  stampVisit(d.c);
   loadWiki(d);
   loadGallery(d);
 }
@@ -833,7 +953,10 @@ function openGames(){
     <div class="gamemenu">
       <button onclick="startQuiz()">🚩 Guess the Flag<br><small>Which country does this flag belong to?</small></button>
       <button onclick="startCapQuiz()">🏛️ Capital Quiz<br><small>Do you know the capital city?</small></button>
+      <button onclick="startTF()">🤔 True or False?<br><small>Is this fun fact real or a trick?</small></button>
+      <button onclick="startMemory()">🃏 Memory Match<br><small>Match each flag with its country name</small></button>
       <button onclick="startFindGame()">🗺️ Find it on the Map!<br><small>Click the right country on the world map</small></button>
+      <button onclick="openPassport()">🛂 My Sticker Passport<br><small>See your flag stamps and badges</small></button>
     </div>`;
   document.getElementById("overlay").classList.add("open");
   document.body.style.overflow = "hidden";
@@ -866,6 +989,7 @@ function quizPick(btn,name){
   scores.flag.total++;
   if(name===quizAnswer.n){
     scores.flag.ok++;
+    addQuizWin();
     btn.classList.add("right");
     res.textContent = "🎉 Correct! It's "+quizAnswer.n+"!";
   } else {
@@ -902,6 +1026,7 @@ function capPick(btn,cap){
   scores.cap.total++;
   if(cap===quizAnswer.cap){
     scores.cap.ok++;
+    addQuizWin();
     btn.classList.add("right");
     res.textContent = "🎉 Yes! "+quizAnswer.cap+" is the capital of "+quizAnswer.n+"!";
   } else {
@@ -945,6 +1070,8 @@ function handleFindClick(code){
   const clicked = DATA.find(d=>d.c===code.toLowerCase());
   if(code.toLowerCase()===findTarget.c){
     findScore++; findStreak++;
+    addQuizWin();
+    if(findStreak>PROGRESS.bestStreak){ PROGRESS.bestStreak=findStreak; saveProgress(); checkBadges(); }
     const found = findTarget;
     updateFindBanner("🎉 Yes! You found "+found.n+"!");
     setTimeout(()=>{ if(findTarget) nextFindTarget(); },1200);
@@ -952,6 +1079,173 @@ function handleFindClick(code){
     findStreak = 0;
     updateFindBanner("That's "+(clicked?clicked.n:"somewhere else")+" — keep looking! 🔍");
   }
+}
+
+/* ---- Sticker passport, badges & progress ----
+   Saved in the browser (localStorage) so stamps survive between visits. */
+let PROGRESS = { visited:[], quizOk:0, memWins:0, bestStreak:0 };
+try {
+  const saved = JSON.parse(localStorage.getItem("wf_progress"));
+  if(saved && Array.isArray(saved.visited)) PROGRESS = Object.assign(PROGRESS, saved);
+} catch(e){ /* private mode etc. — progress just lives for this visit */ }
+const visitedSet = new Set(PROGRESS.visited);
+function saveProgress(){
+  PROGRESS.visited = [...visitedSet];
+  try { localStorage.setItem("wf_progress", JSON.stringify(PROGRESS)); } catch(e){}
+}
+const BADGES = [
+  {id:"first",  ic:"👣", name:"First Steps",     desc:"Explore your 1st country",      test:()=>visitedSet.size>=1},
+  {id:"exp10",  ic:"🧭", name:"Explorer",        desc:"Explore 10 countries",          test:()=>visitedSet.size>=10},
+  {id:"exp25",  ic:"✈️", name:"Globetrotter",    desc:"Explore 25 countries",          test:()=>visitedSet.size>=25},
+  {id:"exp50",  ic:"🚀", name:"World Wanderer",  desc:"Explore 50 countries",          test:()=>visitedSet.size>=50},
+  {id:"expall", ic:"👑", name:"World Champion",  desc:"Explore EVERY country!",        test:()=>visitedSet.size>=DATA.length},
+  ...CONTINENTS.map(k=>({id:"c_"+k, ic:CEMOJI[k], name:k+" Star", desc:"Explore all of "+k,
+    test:()=>DATA.filter(d=>d.k===k).every(d=>visitedSet.has(d.c))})),
+  {id:"quiz10",  ic:"⭐", name:"Quiz Star",     desc:"10 correct quiz answers",        test:()=>PROGRESS.quizOk>=10},
+  {id:"quiz25",  ic:"🏆", name:"Quiz Champ",    desc:"25 correct quiz answers",        test:()=>PROGRESS.quizOk>=25},
+  {id:"mem",     ic:"🧠", name:"Memory Master", desc:"Win a Memory Match game",        test:()=>PROGRESS.memWins>=1},
+  {id:"streak5", ic:"🔥", name:"Sharp Eye",     desc:"5-in-a-row on the map game",     test:()=>PROGRESS.bestStreak>=5},
+];
+const earned = new Set(BADGES.filter(b=>b.test()).map(b=>b.id));
+let toastTimer = null;
+function toast(msg){
+  let t = document.getElementById("toast");
+  if(!t){ t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+function checkBadges(){
+  BADGES.forEach(b=>{
+    if(!earned.has(b.id) && b.test()){ earned.add(b.id); toast("🏅 New badge: "+b.name+"!"); }
+  });
+}
+function stampVisit(c){
+  if(visitedSet.has(c)) return;
+  visitedSet.add(c);
+  saveProgress();
+  checkBadges();
+}
+function addQuizWin(){ PROGRESS.quizOk++; saveProgress(); checkBadges(); }
+
+function openPassport(){
+  stopFindGame(true);
+  const total = DATA.length, v = visitedSet.size;
+  const pct = Math.round(v/total*100);
+  const stamps = DATA.filter(d=>visitedSet.has(d.c))
+    .map(d=>`<img loading="lazy" src="${flagUrl(d.c,80)}" alt="${d.n}" title="${d.n}">`).join("");
+  const badges = BADGES.map(b=>
+    `<div class="badge ${earned.has(b.id)?"":"locked"}"><div class="bic">${b.ic}</div>
+     <div class="bname">${b.name}</div><div class="bdesc">${b.desc}</div></div>`).join("");
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🛂 My Sticker Passport</h2>
+    <p style="text-align:center">You have explored <b>${v}</b> of <b>${total}</b> countries (${pct}%)</p>
+    <div class="pbarwrap"><div class="pbar" style="width:${pct}%"></div></div>
+    ${v ? `<div class="factrow" style="display:block"><div class="label">🚩 My flag stamps</div><div class="stampgrid">${stamps}</div></div>`
+        : `<p style="text-align:center;margin-top:14px">No stamps yet — tap any flag to collect your first one! 🚩</p>`}
+    <div class="factrow" style="display:block"><div class="label">🏅 Badges (${earned.size}/${BADGES.length})</div><div class="badgegrid">${badges}</div></div>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+/* ---- Memory match game ---- */
+let MEMCARDS = [], memFirst = null, memLock = false, memMoves = 0, memMatched = 0;
+function startMemory(){
+  stopFindGame(true);
+  const pool = [...DATA].sort(()=>Math.random()-.5).slice(0,6);
+  MEMCARDS = [];
+  pool.forEach(d=>{ MEMCARDS.push({c:d.c,face:"flag",n:d.n}); MEMCARDS.push({c:d.c,face:"name",n:d.n}); });
+  MEMCARDS.sort(()=>Math.random()-.5);
+  memFirst = null; memLock = false; memMoves = 0; memMatched = 0;
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🃏 Memory Match</h2>
+    <p style="text-align:center">Flip the cards and match each flag with its country name!</p>
+    <div class="memgrid">${MEMCARDS.map((cd,i)=>
+      `<button class="memcard" aria-label="Hidden card" onclick="memFlip(this,${i})">❓</button>`).join("")}</div>
+    <div class="quizresult" id="memresult"></div>
+    <button class="quizbtn quiznext" onclick="startMemory()">New game 🔄</button>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function memFlip(btn,i){
+  if(memLock || btn.classList.contains("up") || btn.classList.contains("done")) return;
+  const cd = MEMCARDS[i];
+  btn.classList.add("up");
+  btn.innerHTML = cd.face==="flag"
+    ? `<img src="${flagUrl(cd.c,160)}" alt="Flag of ${cd.n}">`
+    : `<span>${cd.n}</span>`;
+  if(!memFirst){ memFirst = {btn,cd}; return; }
+  memMoves++;
+  const a = memFirst; memFirst = null;
+  if(a.cd.c===cd.c){
+    a.btn.classList.add("done"); btn.classList.add("done");
+    memMatched++;
+    if(memMatched===6){
+      document.getElementById("memresult").textContent = "🎉 You matched them all in "+memMoves+" tries!";
+      PROGRESS.memWins++;
+      saveProgress();
+      checkBadges();
+    }
+  } else {
+    memLock = true;
+    setTimeout(()=>{
+      [a.btn,btn].forEach(b=>{ b.classList.remove("up"); b.innerHTML = "❓"; });
+      memLock = false;
+    }, 900);
+  }
+}
+
+/* ---- True or False fun-facts quiz ---- */
+let tfTruth = null, tfCountry = null, tfOther = null;
+const tfScore = {ok:0,total:0};
+function startTF(){
+  stopFindGame(true);
+  tfCountry = pickRandom();
+  tfTruth = Math.random() < 0.5;
+  let fact = tfCountry.f;
+  tfOther = null;
+  if(!tfTruth){
+    do { tfOther = pickRandom(); } while(tfOther.c===tfCountry.c);
+    fact = tfOther.f;
+  }
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🤔 True or False?</h2>
+    <img class="bigflag" src="${flagUrl(tfCountry.c,320)}" alt="Flag of ${tfCountry.n}">
+    <p style="text-align:center;margin-top:12px;font-size:1.1rem">Is this a real fact about <b>${tfCountry.n}</b>?</p>
+    <div class="factrow"><div class="emoji">💬</div><div><div class="value">${fact}</div></div></div>
+    <div class="quizchoices" style="grid-template-columns:1fr 1fr">
+      <button onclick="tfPick(this,true)">✅ TRUE</button>
+      <button onclick="tfPick(this,false)">❌ FALSE</button>
+    </div>
+    <div class="quizresult" id="quizresult"></div>
+    <div id="quizscore">${scoreLine(tfScore)}</div>
+    <button class="quizbtn quiznext" onclick="startTF()">Next fact ➡️</button>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function tfPick(btn,val){
+  const res = document.getElementById("quizresult");
+  const buttons = btn.parentElement.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  tfScore.total++;
+  const reveal = tfTruth
+    ? "That fact really is about "+tfCountry.n+"!"
+    : "That fact actually belongs to "+tfOther.n+"!";
+  if(val===tfTruth){
+    tfScore.ok++;
+    addQuizWin();
+    btn.classList.add("right");
+    res.textContent = "🎉 Correct! "+reveal;
+  } else {
+    btn.classList.add("wrong");
+    buttons.forEach(b=>{ if(b.textContent.includes(tfTruth?"TRUE":"FALSE")) b.classList.add("right"); });
+    res.textContent = "Good try! "+reveal+" 💙";
+  }
+  document.getElementById("quizscore").innerHTML = scoreLine(tfScore);
 }
 
 /* ---- World map view ---- */
