@@ -938,6 +938,8 @@ function closeModal(){
   document.getElementById("overlay").classList.remove("open");
   document.body.style.overflow = "";
   if("speechSynthesis" in window) speechSynthesis.cancel();
+  /* stop any playing video by unloading its iframe */
+  document.querySelectorAll("#modal iframe").forEach(f=>{ f.src = "about:blank"; f.remove(); });
 }
 
 /* ---- Games ---- */
