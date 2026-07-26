@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>World Flags Explorer 🌍</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/jsvectormap.min.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  button, .card, .tab, input { touch-action:manipulation; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg,#aee7ff 0%,#e8f9ff 40%,#fdfdff 100%);
+    min-height:100vh; color:#2b3a55;
+    padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
+  }
+  header {
+    text-align:center; padding:24px 16px 12px;
+    background: linear-gradient(90deg,#2f80ed,#56ccf2);
+    color:#fff; border-radius:0 0 28px 28px; box-shadow:0 4px 14px rgba(47,128,237,.35);
+  }
+  header h1 { font-size:2rem; text-shadow:2px 2px 0 rgba(0,0,0,.15); }
+  header p { margin-top:6px; font-size:1.05rem; opacity:.95; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:18px 16px 6px; }
+  .tab {
+    border:none; cursor:pointer; padding:10px 18px; border-radius:999px;
+    font-family:inherit; font-size:1rem; font-weight:bold; color:#2b3a55;
+    background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.12); transition:transform .15s;
+  }
+  @media (hover:hover){ .tab:hover { transform:scale(1.07); } }
+  .tab:active { transform:scale(.95); }
+  .tab.active { background:#ffd93d; box-shadow:0 3px 10px rgba(255,150,0,.4); }
+  .searchwrap { text-align:center; padding:10px 16px; }
+  #search {
+    width:min(420px,90%); padding:12px 18px; border-radius:999px; border:3px solid #56ccf2;
+    font-family:inherit; font-size:1rem; outline:none;
+  }
+  #search:focus { border-color:#ffb02e; }
+  .quizbtn {
+    display:inline-block; margin-left:8px; padding:12px 20px; border-radius:999px; border:none;
+    background:linear-gradient(90deg,#ff6b6b,#ffa62e); color:#fff; font-family:inherit;
+    font-size:1rem; font-weight:bold; cursor:pointer; box-shadow:0 3px 10px rgba(255,107,107,.4);
+  }
+  .quizbtn:hover { transform:scale(1.05); }
+  .count { text-align:center; color:#5a6b8a; padding:4px 0 0; font-size:.95rem; }
+  main { max-width:1200px; margin:0 auto; padding:10px 16px 60px; }
+  .continent-title {
+    font-size:1.5rem; margin:26px 4px 12px; color:#1b4d8f;
+    border-bottom:4px dotted #ffd93d; display:inline-block; padding-bottom:4px;
+  }
+  .grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px;
+  }
+  .card {
+    background:#fff; border-radius:16px; padding:12px 8px; text-align:center; cursor:pointer;
+    box-shadow:0 3px 8px rgba(0,0,0,.1); transition:transform .15s, box-shadow .15s;
+    border:3px solid transparent;
+  }
+  @media (hover:hover){
+    .card:hover { transform:translateY(-5px) scale(1.04); box-shadow:0 8px 18px rgba(0,0,0,.18); border-color:#ffd93d; }
+  }
+  .card:active { transform:scale(.95); border-color:#ffd93d; }
+  .card img {
+    width:96px; height:64px; object-fit:cover; border-radius:8px;
+    box-shadow:0 2px 5px rgba(0,0,0,.25); background:#eee;
+  }
+  .card .name { margin-top:8px; font-weight:bold; font-size:.92rem; line-height:1.2; }
+  /* Modal */
+  .overlay {
+    position:fixed; inset:0; background:rgba(20,40,80,.55); display:none;
+    align-items:center; justify-content:center; padding:16px; z-index:50;
+  }
+  .overlay.open { display:flex; }
+  .modal {
+    background:#fffdf5; border-radius:24px; max-width:520px; width:100%;
+    max-height:90vh; overflow-y:auto; padding:26px; position:relative;
+    box-shadow:0 12px 40px rgba(0,0,0,.35); border:5px solid #ffd93d;
+    animation:pop .25s ease;
+  }
+  @keyframes pop { from { transform:scale(.8); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .modal .close {
+    position:sticky; top:0; margin-left:auto; margin-bottom:-46px; display:grid; place-items:center;
+    border:none; background:#ff6b6b; color:#fff; z-index:10;
+    width:46px; height:46px; border-radius:50%; font-size:1.3rem; cursor:pointer; font-weight:bold;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  .modal .close:active { transform:scale(.9); }
+  .modal { -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+  .modal img.bigflag {
+    display:block; margin:0 auto; width:220px; max-width:80%; border-radius:10px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+  }
+  .modal h2 { text-align:center; margin:14px 0 4px; color:#1b4d8f; font-size:1.6rem; }
+  .modal .continent-tag {
+    display:block; text-align:center; color:#fff; background:#56ccf2; border-radius:999px;
+    width:max-content; margin:0 auto 14px; padding:3px 14px; font-size:.85rem; font-weight:bold;
+  }
+  .factrow {
+    display:flex; gap:12px; align-items:flex-start; background:#fff; border-radius:14px;
+    padding:12px 14px; margin:10px 0; box-shadow:0 2px 6px rgba(0,0,0,.08);
+  }
+  .factrow .emoji { font-size:1.7rem; }
+  .landmark { background:#fff; border-radius:14px; overflow:hidden; margin:10px 0; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .landmark img { width:100%; height:170px; object-fit:cover; display:block; }
+  .landmark .credit { font-size:.62rem; padding:3px 8px; color:#7a8aa5; background:#fbfbfb; }
+  .landmark .credit a { color:#7a8aa5; }
+  .landmark .lm-body { padding:10px 14px 12px; font-size:.95rem; }
+  .landmark .lm-body b { color:#1b4d8f; font-size:1.05rem; }
+  .landmark .lm-body p { margin-top:4px; line-height:1.45; }
+  .say {
+    display:inline-grid; place-items:center; vertical-align:middle;
+    width:36px; height:36px; border-radius:50%; border:none; cursor:pointer;
+    background:#56ccf2; font-size:1.05rem; margin-left:6px; box-shadow:0 2px 5px rgba(0,0,0,.2);
+  }
+  .say:active { transform:scale(.88); }
+  .readall {
+    display:block; margin:0 auto 12px; border:none; border-radius:999px; cursor:pointer;
+    padding:10px 22px; font-family:inherit; font-size:1rem; font-weight:bold; color:#fff;
+    background:linear-gradient(90deg,#2f80ed,#56ccf2); box-shadow:0 3px 10px rgba(47,128,237,.35);
+  }
+  .readall:active { transform:scale(.96); }
+  .factgrid { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  .factgrid .factrow { margin:5px 0; padding:10px 12px; }
+  .factgrid .factrow .emoji { font-size:1.4rem; }
+  @media (max-width:480px){ .factgrid { grid-template-columns:1fr; } }
+  .gamemenu { display:grid; gap:12px; margin-top:18px; }
+  .gamemenu button {
+    padding:16px; border-radius:14px; border:3px solid #ffd93d; background:#fff;
+    font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; color:#2b3a55;
+  }
+  .gamemenu button:hover { background:#fff7dd; transform:scale(1.02); }
+  .scoreline { text-align:center; font-weight:bold; color:#1b4d8f; margin-top:10px; }
+  .findbtn {
+    border:none; border-radius:999px; padding:10px 16px; margin-left:8px; cursor:pointer;
+    font-family:inherit; font-weight:bold; background:#ff6b6b; color:#fff; font-size:.95rem;
+  }
+  .quizchoices button { min-height:52px; }
+  .quizchoices button:active, .gamemenu button:active, .quizbtn:active, .vbtn:active, .findbtn:active { transform:scale(.96); }
+  .jvm-zoom-btn { width:38px; height:38px; line-height:38px; font-size:1.4rem; }
+  /* ---- Phones & small tablets ---- */
+  @media (max-width:640px){
+    header { padding:16px 12px 10px; border-radius:0 0 20px 20px; }
+    header h1 { font-size:1.45rem; }
+    header p { font-size:.9rem; }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+    .card img { width:78px; height:52px; }
+    .card .name { font-size:.8rem; }
+    .continent-title { font-size:1.2rem; }
+    .controls { gap:8px; padding:12px 10px 4px; }
+    .tab { padding:10px 14px; font-size:.9rem; }
+    .quizbtn { display:block; margin:10px auto 0; width:min(420px,90%); }
+    #map { height:60vh; min-height:320px; }
+    .maphint { font-size:.95rem; }
+    /* bottom-sheet style popup, easier for thumbs */
+    .overlay { align-items:flex-end; padding:0; }
+    .modal {
+      max-width:100%; border-radius:24px 24px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+      max-height:88vh; border-width:4px; border-bottom:none;
+      animation:slideup .25s ease;
+    }
+    .modal img.bigflag { width:180px; }
+    .modal h2 { font-size:1.35rem; }
+  }
+  @keyframes slideup { from { transform:translateY(40%); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .factrow .label { font-weight:bold; color:#e2711d; font-size:.85rem; text-transform:uppercase; letter-spacing:.5px; }
+  .factrow .value { font-size:1rem; margin-top:2px; }
+  /* Quiz */
+  .quizchoices { display:grid; gap:10px; margin-top:16px; }
+  .quizchoices button {
+    padding:12px; border-radius:12px; border:3px solid #56ccf2; background:#fff;
+    font-family:inherit; font-size:1rem; font-weight:bold; cursor:pointer; color:#2b3a55;
+  }
+  .quizchoices button:hover { background:#eaf7ff; }
+  .quizchoices button.right { background:#7bd88f; border-color:#3aa655; color:#fff; }
+  .quizchoices button.wrong { background:#ff8f8f; border-color:#d84a4a; color:#fff; }
+  .quizresult { text-align:center; font-size:1.2rem; font-weight:bold; margin-top:12px; min-height:1.6em; }
+  .quiznext { display:block; margin:10px auto 0; }
+  footer { text-align:center; color:#7a8aa5; font-size:.85rem; padding:20px; }
+  /* View switch + map */
+  .viewswitch { text-align:center; padding:14px 16px 0; }
+  .vbtn {
+    border:3px solid #2f80ed; background:#fff; color:#2f80ed; cursor:pointer;
+    padding:10px 26px; font-family:inherit; font-size:1.05rem; font-weight:bold;
+  }
+  .vbtn:first-child { border-radius:999px 0 0 999px; }
+  .vbtn:last-child { border-radius:0 999px 999px 0; margin-left:-3px; }
+  .vbtn.active { background:#2f80ed; color:#fff; }
+  #mapwrap { display:none; max-width:1200px; margin:14px auto 40px; padding:0 16px; }
+  #mapwrap.show { display:block; }
+  .maphint { text-align:center; color:#1b4d8f; font-weight:bold; padding:6px 0 10px; }
+  #map {
+    width:100%; height:70vh; min-height:380px; background:#dff2ff;
+    border-radius:20px; box-shadow:0 4px 14px rgba(0,0,0,.15); border:4px solid #fff;
+  }
+  .jvm-tooltip { background:#1b4d8f; font-family:inherit; font-size:1rem; border-radius:8px; }
+  .jvm-zoom-btn { background:#2f80ed; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌍 World Flags Explorer 🚩</h1>
+  <p>Click a flag to meet its country's bird, animal, capital and a fun fact!</p>
+  <p id="worldpop" style="font-size:.95rem;margin-top:4px"></p>
+</header>
+
+<div class="viewswitch">
+  <button class="vbtn active" id="vFlags" onclick="setView('flags')">🚩 Flags</button>
+  <button class="vbtn" id="vMap" onclick="setView('map')">🗺️ World Map</button>
+</div>
+
+<div id="mapwrap">
+  <div class="maphint">🖱️ Click any country on the map to learn about it! Scroll or use + / − to zoom.</div>
+  <div id="map"></div>
+</div>
+
+<div class="controls" id="tabs"></div>
+<div class="searchwrap">
+  <input id="search" type="search" inputmode="search" autocomplete="off" aria-label="Search for a country" placeholder="🔎 Type a country name...">
+  <button class="quizbtn" onclick="openGames()">🎮 Play Games!</button>
+</div>
+<div class="count" id="count"></div>
+<main id="main"></main>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Country information"></div>
+</div>
+
+<footer>
+  Birds &amp; animals verified against Wikipedia's lists of national symbols (which cite official government sources) — each is labeled official ✅ or popular symbol.<br>
+  Live when online: population from the World Bank open data API and country snapshots from Wikipedia. If offline, built-in figures are shown.<br><br>
+  <b>Credits &amp; sources:</b>
+  Flag images by <a href="https://flagpedia.net" target="_blank" rel="noopener">Flagpedia.net</a> (free CDN, images from public-domain Wikimedia Commons files) ·
+  Interactive map by <a href="https://jvectormap.com" target="_blank" rel="noopener">jsVectorMap</a> (MIT license), map shapes from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain) ·
+  Population data © <a href="https://data.worldbank.org" target="_blank" rel="noopener">The World Bank</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ·
+  Country snapshots from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) ·
+  Photos from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> — free-licensed only, author &amp; license credited under each photo
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/jsvectormap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.6.0/dist/maps/world.js"></script>
+<script>
+const DATA = [
+{n:"Algeria",c:"dz",k:"Africa",cap:"Algiers",b:"Barbary partridge",a:"Fennec fox",f:"The biggest country in Africa — most of it is the golden Sahara Desert!"},
+{n:"Angola",c:"ao",k:"Africa",cap:"Luanda",b:"Red-crested turaco",a:"Giant sable antelope",f:"Its giant sable antelope was thought extinct, then found again — a real-life treasure hunt!"},
+{n:"Benin",c:"bj",k:"Africa",cap:"Porto-Novo",b:"Grey parrot",a:"Leopard",f:"Home of the amazing Ganvié village, where houses stand on stilts in a lake!"},
+{n:"Botswana",c:"bw",k:"Africa",cap:"Gaborone",b:"Kori bustard",a:"Plains zebra",f:"Has more elephants than any other country on Earth!"},
+{n:"Burkina Faso",c:"bf",k:"Africa",cap:"Ouagadougou",b:"White-throated bee-eater",a:"White stallion",f:"Its name means 'Land of Honest People' — how cool is that?"},
+{n:"Burundi",c:"bi",k:"Africa",cap:"Gitega",b:"Grey crowned crane",a:"Lion",f:"One of the sources of the mighty Nile River begins here!"},
+{n:"Cabo Verde",c:"cv",k:"Africa",cap:"Praia",b:"Grey-headed kingfisher",a:"Loggerhead sea turtle",f:"A country made of 10 volcanic islands in the Atlantic Ocean!"},
+{n:"Cameroon",c:"cm",k:"Africa",cap:"Yaoundé",b:"Grey parrot",a:"Lion",f:"Called 'Africa in miniature' — it has beaches, deserts, mountains AND rainforests!"},
+{n:"Central African Republic",c:"cf",k:"Africa",cap:"Bangui",b:"African fish eagle",a:"African elephant",f:"Sits right in the middle of Africa and is full of forest elephants and gorillas!"},
+{n:"Chad",c:"td",k:"Africa",cap:"N'Djamena",b:"Black crowned crane",a:"Lion",f:"Lake Chad gave the country its name and was once one of Africa's largest lakes!"},
+{n:"Comoros",c:"km",k:"Africa",cap:"Moroni",b:"Comoros blue pigeon",a:"Mongoose lemur",f:"Called the 'Perfume Islands' because of its sweet-smelling ylang-ylang flowers!"},
+{n:"Congo (Republic)",c:"cg",k:"Africa",cap:"Brazzaville",b:"Grey parrot",a:"Western lowland gorilla",f:"Its rainforests are home to thousands of gorillas and chimpanzees!"},
+{n:"DR Congo",c:"cd",k:"Africa",cap:"Kinshasa",b:"Grey parrot",a:"Okapi",f:"The okapi looks like a mix of a zebra and a giraffe — and it lives ONLY here!"},
+{n:"Côte d'Ivoire",c:"ci",k:"Africa",cap:"Yamoussoukro",b:"White-breasted guineafowl",a:"African elephant",f:"Its name means 'Ivory Coast' and it grows more cocoa (for chocolate!) than anywhere else."},
+{n:"Djibouti",c:"dj",k:"Africa",cap:"Djibouti City",b:"Hoopoe",a:"Beira antelope",f:"Lake Assal here is one of the saltiest lakes in the world — you float like a cork!"},
+{n:"Egypt",c:"eg",k:"Africa",cap:"Cairo",b:"Steppe eagle",a:"Egyptian mau cat",f:"Home of the ancient pyramids — the only surviving wonder of the ancient world!"},
+{n:"Equatorial Guinea",c:"gq",k:"Africa",cap:"Malabo",b:"African grey parrot",a:"Drill monkey",f:"The only country in Africa where Spanish is an official language!"},
+{n:"Eritrea",c:"er",k:"Africa",cap:"Asmara",b:"Ostrich",a:"Arabian camel",f:"Its capital Asmara is famous for beautiful old buildings and is a World Heritage city!"},
+{n:"Eswatini",c:"sz",k:"Africa",cap:"Mbabane",b:"Purple-crested turaco",a:"Thomson's gazelle",f:"One of the world's last kingdoms ruled by a king, with colorful festivals of dance!"},
+{n:"Ethiopia",c:"et",k:"Africa",cap:"Addis Ababa",b:"Blue-winged goose",a:"Lion of Judah",f:"Coffee was discovered here — legend says by a goat herder whose goats got jumpy!"},
+{n:"Gabon",c:"ga",k:"Africa",cap:"Libreville",b:"African grey parrot",a:"Black panther",f:"Almost 90% covered in rainforest — hippos here even surf in the ocean waves!"},
+{n:"Gambia",c:"gm",k:"Africa",cap:"Banjul",b:"Blue-bellied roller",a:"Spotted hyena",f:"The smallest country on mainland Africa, wrapped around a giant river!"},
+{n:"Ghana",c:"gh",k:"Africa",cap:"Accra",b:"Tawny eagle",a:"Lion",f:"The star on its flag is called the Black Star, a symbol of African freedom!"},
+{n:"Guinea",c:"gn",k:"Africa",cap:"Conakry",b:"Palm-nut vulture",a:"Chimpanzee",f:"Called the 'water tower of Africa' because so many big rivers start here!"},
+{n:"Guinea-Bissau",c:"gw",k:"Africa",cap:"Bissau",b:"Black crowned crane",a:"Saltwater hippo",f:"Has rare hippos that swim in the salty ocean around the Bijagós Islands!"},
+{n:"Kenya",c:"ke",k:"Africa",cap:"Nairobi",b:"Lilac-breasted roller",a:"Lion",f:"Every year millions of wildebeest thunder across its plains in the Great Migration!"},
+{n:"Lesotho",c:"ls",k:"Africa",cap:"Maseru",b:"Bearded vulture",a:"Black rhino",f:"The 'Kingdom in the Sky' — the whole country is higher than 1,400 meters!"},
+{n:"Liberia",c:"lr",k:"Africa",cap:"Monrovia",b:"Common bulbul",a:"Pygmy hippopotamus",f:"Africa's oldest republic, founded in 1847 — its flag looks like a cousin of the US flag!"},
+{n:"Libya",c:"ly",k:"Africa",cap:"Tripoli",b:"Golden eagle",a:"Dromedary camel",f:"Home to some of the hottest places ever recorded on Earth!"},
+{n:"Madagascar",c:"mg",k:"Africa",cap:"Antananarivo",b:"Madagascar fish eagle",a:"Ring-tailed lemur",f:"An island so special that most of its animals, like lemurs, live nowhere else on Earth!"},
+{n:"Malawi",c:"mw",k:"Africa",cap:"Lilongwe",b:"African fish eagle",a:"Nyala antelope",f:"Lake Malawi has more kinds of fish than any other lake in the world!"},
+{n:"Mali",c:"ml",k:"Africa",cap:"Bamako",b:"Yellow-billed oxpecker",a:"Dromedary camel",f:"Home of Timbuktu, a legendary desert city of ancient books and gold!"},
+{n:"Mauritania",c:"mr",k:"Africa",cap:"Nouakchott",b:"Arabian bustard",a:"Addax antelope",f:"Has a 'Train of the Desert' up to 2.5 km long — one of the longest trains on Earth!"},
+{n:"Mauritius",c:"mu",k:"Africa",cap:"Port Louis",b:"Dodo (extinct) & Mauritius kestrel",a:"Giant tortoise",f:"The famous dodo bird lived only here — it's still on the country's coat of arms!"},
+{n:"Morocco",c:"ma",k:"Africa",cap:"Rabat",b:"Moussier's redstart",a:"Barbary lion",f:"Has a blue-painted town called Chefchaouen and goats that climb trees!"},
+{n:"Mozambique",c:"mz",k:"Africa",cap:"Maputo",b:"African fish eagle",a:"African elephant",f:"The only national flag in the world with a modern rifle on it — plus a book and a hoe!"},
+{n:"Namibia",c:"na",k:"Africa",cap:"Windhoek",b:"African fish eagle",a:"Oryx",f:"Home to the world's oldest desert and giant sand dunes you can climb!"},
+{n:"Niger",c:"ne",k:"Africa",cap:"Niamey",b:"African silverbill",a:"West African giraffe",f:"Saved the last West African giraffes — they live nowhere else in the world!"},
+{n:"Nigeria",c:"ng",k:"Africa",cap:"Abuja",b:"Black crowned crane",a:"Eagle",f:"Africa's most populous country and home of Nollywood, a giant movie industry!"},
+{n:"Rwanda",c:"rw",k:"Africa",cap:"Kigali",b:"Grey crowned crane",a:"Mountain gorilla",f:"The 'Land of a Thousand Hills,' where families of mountain gorillas roam misty forests!"},
+{n:"São Tomé and Príncipe",c:"st",k:"Africa",cap:"São Tomé",b:"São Tomé ibis",a:"Sea turtle",f:"A tiny two-island nation sitting almost exactly on the equator!"},
+{n:"Senegal",c:"sn",k:"Africa",cap:"Dakar",b:"Great white pelican",a:"Lion",f:"Has a pink lake called Lake Retba — the water really is bubble-gum pink!"},
+{n:"Seychelles",c:"sc",k:"Africa",cap:"Victoria",b:"Seychelles black parrot",a:"Aldabra giant tortoise",f:"Grows the world's biggest seed, the coco de mer — it can weigh as much as a dog!"},
+{n:"Sierra Leone",c:"sl",k:"Africa",cap:"Freetown",b:"White-necked rockfowl",a:"Chimpanzee",f:"Its name means 'Lion Mountains' — named by sailors who heard thunder roar like lions!"},
+{n:"Somalia",c:"so",k:"Africa",cap:"Mogadishu",b:"Somali pigeon",a:"Leopard",f:"Has the longest coastline in mainland Africa — beaches for days!"},
+{n:"South Africa",c:"za",k:"Africa",cap:"Pretoria, Cape Town & Bloemfontein",b:"Blue crane",a:"Springbok",f:"The only country with THREE capital cities — and penguins on its beaches!"},
+{n:"South Sudan",c:"ss",k:"Africa",cap:"Juba",b:"African fish eagle",a:"White-eared kob",f:"The world's youngest country, born in 2011, with huge animal migrations!"},
+{n:"Sudan",c:"sd",k:"Africa",cap:"Khartoum",b:"Secretary bird",a:"Nubian ibex",f:"Has MORE pyramids than Egypt — over 200 of them!"},
+{n:"Tanzania",c:"tz",k:"Africa",cap:"Dodoma",b:"Grey crowned crane",a:"Giraffe",f:"Home of Mount Kilimanjaro, Africa's tallest mountain, with snow near the equator!"},
+{n:"Togo",c:"tg",k:"Africa",cap:"Lomé",b:"White-crested hornbill",a:"African elephant",f:"One of the narrowest countries in the world — but packed with lakes and hills!"},
+{n:"Tunisia",c:"tn",k:"Africa",cap:"Tunis",b:"Barn swallow",a:"Dromedary camel",f:"Star Wars scenes were filmed in its desert — the town of Tataouine inspired 'Tatooine'!"},
+{n:"Uganda",c:"ug",k:"Africa",cap:"Kampala",b:"Grey crowned crane",a:"Ugandan kob",f:"The beautiful crested crane on its flag wears a golden crown of feathers!"},
+{n:"Zambia",c:"zm",k:"Africa",cap:"Lusaka",b:"African fish eagle",a:"African elephant",f:"Home of Victoria Falls, called 'the smoke that thunders' — you can hear it miles away!"},
+{n:"Zimbabwe",c:"zw",k:"Africa",cap:"Harare",b:"African fish eagle (Zimbabwe Bird)",a:"Sable antelope",f:"Named after Great Zimbabwe, an amazing ancient stone city built without any mortar!"},
+{n:"Afghanistan",c:"af",k:"Asia",cap:"Kabul",b:"Golden eagle",a:"Snow leopard",f:"Its mountains are so high they're called the 'Roof of the World's neighbor' — the Hindu Kush!"},
+{n:"Armenia",c:"am",k:"Asia",cap:"Yerevan",b:"Golden eagle",a:"Armenian mouflon",f:"One of the oldest countries on Earth — its capital is older than Rome!"},
+{n:"Azerbaijan",c:"az",k:"Asia",cap:"Baku",b:"Caucasian pheasant",a:"Karabakh horse",f:"Called the 'Land of Fire' — natural gas makes some hillsides burn forever!"},
+{n:"Bahrain",c:"bh",k:"Asia",cap:"Manama",b:"White-eared bulbul",a:"Arabian oryx",f:"An island kingdom famous for pearls — divers collected them for 4,000 years!"},
+{n:"Bangladesh",c:"bd",k:"Asia",cap:"Dhaka",b:"Oriental magpie-robin (doyel)",a:"Bengal tiger",f:"Home to the world's largest mangrove forest, where tigers swim between islands!"},
+{n:"Bhutan",c:"bt",k:"Asia",cap:"Thimphu",b:"Common raven",a:"Takin",f:"Measures success by 'Gross National Happiness' instead of money!"},
+{n:"Brunei",c:"bn",k:"Asia",cap:"Bandar Seri Begawan",b:"Rhinoceros hornbill",a:"Proboscis monkey",f:"A tiny, super-green country where rainforest covers most of the land!"},
+{n:"Cambodia",c:"kh",k:"Asia",cap:"Phnom Penh",b:"Giant ibis",a:"Kouprey (wild ox)",f:"Angkor Wat here is the largest religious monument in the world — it's on the flag!"},
+{n:"China",c:"cn",k:"Asia",cap:"Beijing",b:"Red-crowned crane",a:"Giant panda",f:"The Great Wall stretches over 21,000 km — and pandas munch bamboo for 12 hours a day!"},
+{n:"Cyprus",c:"cy",k:"Asia",cap:"Nicosia",b:"Cyprus warbler",a:"Cyprus mouflon",f:"One of only two flags in the world that shows the shape of the country on it!"},
+{n:"Georgia",c:"ge",k:"Asia",cap:"Tbilisi",b:"Common kestrel",a:"Caucasian shepherd dog",f:"People here invented winemaking 8,000 years ago and live among huge mountains!"},
+{n:"India",c:"in",k:"Asia",cap:"New Delhi",b:"Indian peacock",a:"Bengal tiger",f:"Home of the Taj Mahal and the colorful festival of Holi, where everyone throws paint!"},
+{n:"Indonesia",c:"id",k:"Asia",cap:"Jakarta",b:"Javan hawk-eagle (Garuda)",a:"Komodo dragon",f:"Made of about 17,000 islands — and real-life dragons (Komodo dragons) live here!"},
+{n:"Iran",c:"ir",k:"Asia",cap:"Tehran",b:"Common nightingale",a:"Asiatic cheetah",f:"Once called Persia — home of beautiful carpets, poetry, and fluffy Persian cats!"},
+{n:"Iraq",c:"iq",k:"Asia",cap:"Baghdad",b:"Chukar partridge",a:"Lion of Babylon",f:"Ancient Mesopotamia was here — where writing and the wheel were invented!"},
+{n:"Israel",c:"il",k:"Asia",cap:"Jerusalem",b:"Hoopoe",a:"Mountain gazelle",f:"The Dead Sea here is so salty you float on top of the water like a boat!"},
+{n:"Japan",c:"jp",k:"Asia",cap:"Tokyo",b:"Green pheasant",a:"Japanese macaque (snow monkey)",f:"Snow monkeys here relax in hot springs, and bullet trains zoom at 320 km/h!"},
+{n:"Jordan",c:"jo",k:"Asia",cap:"Amman",b:"Sinai rosefinch",a:"Arabian oryx",f:"Home of Petra, a rose-pink city carved right into cliff walls 2,000 years ago!"},
+{n:"Kazakhstan",c:"kz",k:"Asia",cap:"Astana",b:"Golden eagle",a:"Snow leopard",f:"The world's biggest landlocked country — apples first grew wild here!"},
+{n:"Kuwait",c:"kw",k:"Asia",cap:"Kuwait City",b:"Falcon",a:"Arabian camel",f:"Its water towers look like giant blue mushrooms holding the city's water!"},
+{n:"Kyrgyzstan",c:"kg",k:"Asia",cap:"Bishkek",b:"Gyrfalcon",a:"Snow leopard",f:"A land of nomads who live in round tents called yurts — even the flag shows a yurt roof!"},
+{n:"Laos",c:"la",k:"Asia",cap:"Vientiane",b:"Green peafowl",a:"Asian elephant",f:"Once called the 'Land of a Million Elephants'!"},
+{n:"Lebanon",c:"lb",k:"Asia",cap:"Beirut",b:"Phoenix (legendary)",a:"Striped hyena",f:"The proud cedar tree on its flag has been a symbol for thousands of years!"},
+{n:"Malaysia",c:"my",k:"Asia",cap:"Kuala Lumpur",b:"Rhinoceros hornbill",a:"Malayan tiger",f:"Home of the Rafflesia, the world's biggest flower — it smells like stinky socks!"},
+{n:"Maldives",c:"mv",k:"Asia",cap:"Malé",b:"White-breasted waterhen",a:"Manta ray",f:"The flattest country on Earth — nearly 1,200 coral islands in turquoise water!"},
+{n:"Mongolia",c:"mn",k:"Asia",cap:"Ulaanbaatar",b:"Saker falcon",a:"Przewalski's horse",f:"Has more horses than people, and kids learn to ride almost before they walk!"},
+{n:"Myanmar",c:"mm",k:"Asia",cap:"Naypyidaw",b:"Grey peacock-pheasant",a:"Indochinese tiger",f:"Famous for thousands of golden temples glowing across the plains of Bagan!"},
+{n:"Nepal",c:"np",k:"Asia",cap:"Kathmandu",b:"Himalayan monal (danphe)",a:"Cow",f:"Home of Mount Everest AND the only national flag that isn't a rectangle!"},
+{n:"North Korea",c:"kp",k:"Asia",cap:"Pyongyang",b:"Korean magpie",a:"Pungsan dog",f:"Its legendary symbol is the Chollima, a mythical horse too fast for anyone to ride!"},
+{n:"Oman",c:"om",k:"Asia",cap:"Muscat",b:"Egyptian vulture",a:"Arabian oryx",f:"Famous for frankincense trees whose sap was once more precious than gold!"},
+{n:"Palestine",c:"ps",k:"Asia",cap:"Ramallah (administrative)",b:"Palestine sunbird",a:"Mountain gazelle",f:"The shiny Palestine sunbird drinks flower nectar like a tiny hummingbird!"},
+{n:"Pakistan",c:"pk",k:"Asia",cap:"Islamabad",b:"Chukar partridge",a:"Markhor",f:"The markhor is a wild goat with amazing corkscrew-shaped horns!"},
+{n:"Philippines",c:"ph",k:"Asia",cap:"Manila",b:"Philippine eagle",a:"Carabao (water buffalo)",f:"Its giant Philippine eagle is one of the largest eagles in the world!"},
+{n:"Qatar",c:"qa",k:"Asia",cap:"Doha",b:"Falcon",a:"Arabian oryx",f:"Falcons are so loved here they can even ride on airplanes with their owners!"},
+{n:"Saudi Arabia",c:"sa",k:"Asia",cap:"Riyadh",b:"Falcon",a:"Arabian camel",f:"Home of the world's largest sand desert, the Empty Quarter!"},
+{n:"Singapore",c:"sg",k:"Asia",cap:"Singapore",b:"Crimson sunbird",a:"Lion (Merlion symbol)",f:"A city, an island AND a country — with a famous half-lion, half-fish statue!"},
+{n:"South Korea",c:"kr",k:"Asia",cap:"Seoul",b:"Korean magpie",a:"Siberian tiger",f:"Birthplace of K-pop and taekwondo — and the magpie is a bird of good luck!"},
+{n:"Sri Lanka",c:"lk",k:"Asia",cap:"Sri Jayawardenepura Kotte",b:"Sri Lankan junglefowl",a:"Sri Lankan elephant",f:"Shaped like a teardrop and famous for elephants, tea, and cinnamon!"},
+{n:"Syria",c:"sy",k:"Asia",cap:"Damascus",b:"Northern bald ibis",a:"Syrian brown bear",f:"Damascus may be the oldest capital city in the world, lived in for thousands of years!"},
+{n:"Taiwan",c:"tw",k:"Asia",cap:"Taipei",b:"Taiwan blue magpie",a:"Formosan black bear",f:"Its black bears have a white 'V' on their chest, like a superhero badge!"},
+{n:"Tajikistan",c:"tj",k:"Asia",cap:"Dushanbe",b:"Saker falcon",a:"Marco Polo sheep",f:"More than 90% mountains — some peaks are over 7,000 meters tall!"},
+{n:"Thailand",c:"th",k:"Asia",cap:"Bangkok",b:"Siamese fireback",a:"Thai elephant",f:"Bangkok's full ceremonial name has 168 letters — the longest city name in the world!"},
+{n:"Timor-Leste",c:"tl",k:"Asia",cap:"Dili",b:"Wetar ground dove",a:"Saltwater crocodile",f:"Legend says the island was formed from a giant crocodile's back!"},
+{n:"Turkey",c:"tr",k:"Asia",cap:"Ankara",b:"Redwing",a:"Grey wolf",f:"Sits on TWO continents — you can cross from Asia to Europe on a bridge in Istanbul!"},
+{n:"Turkmenistan",c:"tm",k:"Asia",cap:"Ashgabat",b:"Falcon",a:"Akhal-Teke horse",f:"Its Akhal-Teke horses shine like gold metal, and a desert crater has burned since 1971!"},
+{n:"United Arab Emirates",c:"ae",k:"Asia",cap:"Abu Dhabi",b:"Saker falcon",a:"Arabian oryx",f:"Home of the Burj Khalifa, the tallest building on Earth at 828 meters!"},
+{n:"Uzbekistan",c:"uz",k:"Asia",cap:"Tashkent",b:"Huma bird (legendary)",a:"Turkestan lynx",f:"Its Silk Road cities like Samarkand sparkle with bright blue-tiled domes!"},
+{n:"Vietnam",c:"vn",k:"Asia",cap:"Hanoi",b:"Red-vented barbet",a:"Water buffalo",f:"Ha Long Bay has nearly 2,000 limestone islands rising from emerald water!"},
+{n:"Yemen",c:"ye",k:"Asia",cap:"Sana'a",b:"Arabian grosbeak",a:"Arabian leopard",f:"Socotra Island here has dragon's blood trees shaped like giant umbrellas!"},
+{n:"Albania",c:"al",k:"Europe",cap:"Tirana",b:"Golden eagle",a:"Golden eagle",f:"Called the 'Land of the Eagles' — a two-headed eagle guards its flag!"},
+{n:"Andorra",c:"ad",k:"Europe",cap:"Andorra la Vella",b:"Bearded vulture",a:"Chamois",f:"A tiny mountain country with the highest capital city in Europe!"},
+{n:"Austria",c:"at",k:"Europe",cap:"Vienna",b:"Eagle (heraldic symbol)",a:"Black eagle & Alpine ibex",f:"Home of Mozart and 'The Sound of Music' — the hills really are alive with singing!"},
+{n:"Belarus",c:"by",k:"Europe",cap:"Minsk",b:"White stork",a:"European bison",f:"Giant wild bison, Europe's heaviest land animals, roam its ancient forest!"},
+{n:"Belgium",c:"be",k:"Europe",cap:"Brussels",b:"Common kestrel",a:"Lion (Leo Belgicus)",f:"Invented french fries AND makes some of the best chocolate and waffles on Earth!"},
+{n:"Bosnia and Herzegovina",c:"ba",k:"Europe",cap:"Sarajevo",b:"Golden eagle",a:"Brown bear",f:"Its flag's yellow triangle matches the triangle shape of the country itself!"},
+{n:"Bulgaria",c:"bg",k:"Europe",cap:"Sofia",b:"White stork",a:"Lion",f:"The Valley of Roses here makes most of the world's rose oil for perfume!"},
+{n:"Croatia",c:"hr",k:"Europe",cap:"Zagreb",b:"Common nightingale",a:"Pine marten",f:"The necktie was invented here — and its coastline has over 1,000 islands!"},
+{n:"Czechia",c:"cz",k:"Europe",cap:"Prague",b:"Common kingfisher",a:"Double-tailed lion",f:"Prague's 600-year-old astronomical clock still puts on a show every hour!"},
+{n:"Denmark",c:"dk",k:"Europe",cap:"Copenhagen",b:"Mute swan",a:"Red squirrel",f:"Has the oldest national flag still in use — and it's the home of LEGO!"},
+{n:"Estonia",c:"ee",k:"Europe",cap:"Tallinn",b:"Barn swallow",a:"Grey wolf",f:"A digital wonderland — kids here learn coding, and you can even vote online!"},
+{n:"Finland",c:"fi",k:"Europe",cap:"Helsinki",b:"Whooper swan",a:"Brown bear",f:"The 'Land of a Thousand Lakes' (actually 188,000!) and the official home of Santa Claus!"},
+{n:"France",c:"fr",k:"Europe",cap:"Paris",b:"Gallic rooster",a:"Gallic rooster",f:"Home of the Eiffel Tower — its proud rooster crows on sports jerseys and stamps!"},
+{n:"Germany",c:"de",k:"Europe",cap:"Berlin",b:"Golden eagle (the 'federal eagle')",a:"Federal eagle",f:"Fairy-tale castles here inspired Disney — and it has over 1,500 kinds of sausage!"},
+{n:"Greece",c:"gr",k:"Europe",cap:"Athens",b:"Little owl",a:"Dolphin",f:"Birthplace of the Olympic Games and democracy — the little owl was Athena's helper!"},
+{n:"Hungary",c:"hu",k:"Europe",cap:"Budapest",b:"Saker falcon (the turul of legend)",a:"Grey cattle",f:"The Rubik's Cube was invented here by a professor named Ernő Rubik!"},
+{n:"Iceland",c:"is",k:"Europe",cap:"Reykjavík",b:"Gyrfalcon",a:"Arctic fox",f:"A land of fire and ice — volcanoes, glaciers, and dancing northern lights!"},
+{n:"Ireland",c:"ie",k:"Europe",cap:"Dublin",b:"Northern lapwing",a:"Irish hare",f:"The 'Emerald Isle' — so green, and legend says leprechauns hide gold here!"},
+{n:"Italy",c:"it",k:"Europe",cap:"Rome",b:"Italian sparrow",a:"Italian wolf",f:"Shaped like a boot! Legend says a wolf raised the twins who founded Rome."},
+{n:"Kosovo",c:"xk",k:"Europe",cap:"Pristina",b:"Golden eagle",a:"Roe deer",f:"One of Europe's youngest countries — its flag shows its own map under six stars!"},
+{n:"Latvia",c:"lv",k:"Europe",cap:"Riga",b:"White wagtail",a:"Two-spotted ladybird",f:"Its deep-red flag is one of the oldest flag designs in the world!"},
+{n:"Liechtenstein",c:"li",k:"Europe",cap:"Vaduz",b:"Kestrel",a:"Chamois",f:"So tiny you can walk across it in a day — and it has no airport!"},
+{n:"Lithuania",c:"lt",k:"Europe",cap:"Vilnius",b:"White stork",a:"White stork",f:"Storks are lucky here — thousands of stork nests sit on rooftops and poles!"},
+{n:"Luxembourg",c:"lu",k:"Europe",cap:"Luxembourg City",b:"Goldcrest",a:"Lion",f:"One of the smallest countries, but all public transport is completely FREE!"},
+{n:"Malta",c:"mt",k:"Europe",cap:"Valletta",b:"Blue rock thrush",a:"Pharaoh hound",f:"Has temples older than the pyramids of Egypt!"},
+{n:"Moldova",c:"md",k:"Europe",cap:"Chișinău",b:"Golden eagle",a:"Aurochs (ancient wild ox)",f:"Home to the world's largest wine cellar — its tunnels stretch 200 km underground!"},
+{n:"Monaco",c:"mc",k:"Europe",cap:"Monaco",b:"European robin",a:"Hedgehog",f:"The second-smallest country on Earth — a famous car race zooms through its streets!"},
+{n:"Montenegro",c:"me",k:"Europe",cap:"Podgorica",b:"Golden eagle",a:"Balkan lynx",f:"Its name means 'Black Mountain' — with Europe's deepest canyon!"},
+{n:"Netherlands",c:"nl",k:"Europe",cap:"Amsterdam",b:"Black-tailed godwit",a:"Lion",f:"About a third of the land is below sea level — windmills helped pump the water out!"},
+{n:"North Macedonia",c:"mk",k:"Europe",cap:"Skopje",b:"Pelican",a:"Balkan lynx",f:"Its flag shows a bright golden sun with eight shining rays!"},
+{n:"Norway",c:"no",k:"Europe",cap:"Oslo",b:"White-throated dipper",a:"Moose",f:"Land of fjords and the midnight sun — in summer, the sun never sets in the north!"},
+{n:"Poland",c:"pl",k:"Europe",cap:"Warsaw",b:"White-tailed eagle",a:"European bison",f:"Legend says a knight saw a white eagle at sunset — that's why it's on the coat of arms!"},
+{n:"Portugal",c:"pt",k:"Europe",cap:"Lisbon",b:"Barcelos rooster",a:"Iberian wolf",f:"Famous explorers sailed from here 500 years ago — and its lucky rooster is painted in bright colors!"},
+{n:"Romania",c:"ro",k:"Europe",cap:"Bucharest",b:"Golden eagle",a:"Eurasian lynx",f:"Home of Transylvania and Bran Castle, known as 'Dracula's Castle'!"},
+{n:"Russia",c:"ru",k:"Europe",cap:"Moscow",b:"Double-headed eagle",a:"Brown bear",f:"The biggest country on Earth — it spans 11 time zones!"},
+{n:"San Marino",c:"sm",k:"Europe",cap:"San Marino",b:"Peregrine falcon",a:"Rock partridge",f:"The world's oldest republic — over 1,700 years old and built on a mountain!"},
+{n:"Serbia",c:"rs",k:"Europe",cap:"Belgrade",b:"Eastern imperial eagle",a:"Grey wolf",f:"Raspberry champion — it grows some of the most raspberries in the world!"},
+{n:"Slovakia",c:"sk",k:"Europe",cap:"Bratislava",b:"Golden eagle",a:"Brown bear",f:"Has more than 6,000 caves — some filled with ice all year round!"},
+{n:"Slovenia",c:"si",k:"Europe",cap:"Ljubljana",b:"White stork",a:"Carniolan honey bee",f:"Loves bees so much it started World Bee Day — and its capital's symbol is a dragon!"},
+{n:"Spain",c:"es",k:"Europe",cap:"Madrid",b:"Spanish imperial eagle",a:"Bull",f:"Home of flamenco dancing and a festival where people throw tomatoes for fun!"},
+{n:"Sweden",c:"se",k:"Europe",cap:"Stockholm",b:"Eurasian blackbird",a:"Moose (elk)",f:"Every year a giant straw goat is built for Christmas — and moose rule the forests!"},
+{n:"Switzerland",c:"ch",k:"Europe",cap:"Bern",b:"Alpine chough",a:"Alpine ibex",f:"Land of chocolate, cheese with holes, and one of only two square flags in the world!"},
+{n:"Ukraine",c:"ua",k:"Europe",cap:"Kyiv",b:"White stork",a:"Common nightingale",f:"Its flag shows a blue sky over a golden wheat field — it grows wheat for the world!"},
+{n:"United Kingdom",c:"gb",k:"Europe",cap:"London",b:"European robin",a:"Lion",f:"Its flag, the Union Jack, combines three flags in one — and Big Ben chimes in London!"},
+{n:"Vatican City",c:"va",k:"Europe",cap:"Vatican City",b:"Dove",a:"Dove",f:"The smallest country in the whole world — it fits inside the city of Rome!"},
+{n:"Antigua and Barbuda",c:"ag",k:"North America",cap:"St. John's",b:"Magnificent frigatebird",a:"Fallow deer",f:"Claims to have 365 beaches — one for every day of the year!"},
+{n:"Bahamas",c:"bs",k:"North America",cap:"Nassau",b:"American flamingo",a:"Blue marlin (national fish)",f:"Has swimming pigs! Wild pigs paddle up to boats on one of its islands."},
+{n:"Barbados",c:"bb",k:"North America",cap:"Bridgetown",b:"Brown pelican",a:"Green monkey",f:"The trident on its flag belongs to Neptune, king of the sea!"},
+{n:"Belize",c:"bz",k:"North America",cap:"Belmopan",b:"Keel-billed toucan",a:"Baird's tapir",f:"Home of the Great Blue Hole — a giant, perfectly round hole in the ocean!"},
+{n:"Canada",c:"ca",k:"North America",cap:"Ottawa",b:"Canada jay",a:"Beaver",f:"Has more lakes than the rest of the world combined — and a giant maple leaf flag!"},
+{n:"Costa Rica",c:"cr",k:"North America",cap:"San José",b:"Clay-colored thrush (yigüirro)",a:"White-tailed deer",f:"Has no army, but is packed with sloths, monkeys, and about 5% of ALL Earth's species!"},
+{n:"Cuba",c:"cu",k:"North America",cap:"Havana",b:"Cuban trogon (tocororo)",a:"Cuban crocodile",f:"The tocororo bird wears the flag's colors — red, white, and blue feathers!"},
+{n:"Dominica",c:"dm",k:"North America",cap:"Roseau",b:"Sisserou parrot",a:"Sperm whale",f:"One of the only flags with purple — its rare purple parrot lives nowhere else!"},
+{n:"Dominican Republic",c:"do",k:"North America",cap:"Santo Domingo",b:"Palmchat",a:"Rhinoceros iguana",f:"Has the first city built by Europeans in the Americas — over 500 years old!"},
+{n:"El Salvador",c:"sv",k:"North America",cap:"San Salvador",b:"Turquoise-browed motmot (torogoz)",a:"Torogoz",f:"Called the 'Land of Volcanoes' — its beautiful motmot has a tail like a pendulum!"},
+{n:"Grenada",c:"gd",k:"North America",cap:"St. George's",b:"Grenada dove",a:"Mona monkey",f:"The 'Island of Spice' — it even has a nutmeg on its flag!"},
+{n:"Guatemala",c:"gt",k:"North America",cap:"Guatemala City",b:"Resplendent quetzal",a:"Quetzal",f:"Its money is named after the quetzal, a bird so dazzling the Maya treasured its feathers!"},
+{n:"Haiti",c:"ht",k:"North America",cap:"Port-au-Prince",b:"Hispaniolan trogon",a:"Hispaniolan solenodon",f:"Home of the solenodon — a rare furry animal with a venomous bite, like a living fossil!"},
+{n:"Honduras",c:"hn",k:"North America",cap:"Tegucigalpa",b:"Scarlet macaw",a:"White-tailed deer",f:"Every year 'fish rain' is celebrated — fish really do appear after big storms!"},
+{n:"Jamaica",c:"jm",k:"North America",cap:"Kingston",b:"Red-billed streamertail (doctor bird)",a:"Jamaican iguana",f:"Birthplace of reggae music — and its hummingbird has amazing long tail streamers!"},
+{n:"Mexico",c:"mx",k:"North America",cap:"Mexico City",b:"Golden eagle",a:"Xoloitzcuintli (ancient hairless dog)",f:"Its flag shows an eagle on a cactus eating a snake — a legend that founded a city!"},
+{n:"Nicaragua",c:"ni",k:"North America",cap:"Managua",b:"Turquoise-browed motmot (guardabarranco)",a:"Jaguar",f:"The 'Land of Lakes and Volcanoes' — one lake even has freshwater sharks!"},
+{n:"Panama",c:"pa",k:"North America",cap:"Panama City",b:"Harpy eagle",a:"Panamanian golden frog",f:"Its famous canal lets giant ships shortcut between two oceans!"},
+{n:"Saint Kitts and Nevis",c:"kn",k:"North America",cap:"Basseterre",b:"Brown pelican",a:"Vervet monkey",f:"The smallest country in the Americas — with more monkeys than people, some say!"},
+{n:"Saint Lucia",c:"lc",k:"North America",cap:"Castries",b:"Saint Lucia parrot",a:"Saint Lucia parrot",f:"Its twin volcanic peaks, the Pitons, rise straight out of the sea!"},
+{n:"Saint Vincent and the Grenadines",c:"vc",k:"North America",cap:"Kingstown",b:"Saint Vincent parrot",a:"Saint Vincent parrot",f:"Pirates of the Caribbean movies were filmed on its beautiful shores!"},
+{n:"Trinidad and Tobago",c:"tt",k:"North America",cap:"Port of Spain",b:"Scarlet ibis & cocrico",a:"Leatherback sea turtle",f:"Birthplace of the steelpan drum — the only new acoustic instrument invented in the 20th century!"},
+{n:"United States",c:"us",k:"North America",cap:"Washington, D.C.",b:"Bald eagle",a:"American bison",f:"Its flag has 50 stars, one for each state — and the Grand Canyon is a mile deep!"},
+{n:"Argentina",c:"ar",k:"South America",cap:"Buenos Aires",b:"Rufous hornero",a:"Puma",f:"Home of tango dancing — and its hornero bird builds mud nests shaped like ovens!"},
+{n:"Bolivia",c:"bo",k:"South America",cap:"Sucre & La Paz",b:"Andean condor",a:"Llama",f:"Has a salt flat so big and flat it turns into a giant mirror when it rains!"},
+{n:"Brazil",c:"br",k:"South America",cap:"Brasília",b:"Rufous-bellied thrush",a:"Jaguar",f:"Home of the Amazon rainforest and the world's most famous carnival in Rio!"},
+{n:"Chile",c:"cl",k:"South America",cap:"Santiago",b:"Andean condor",a:"Huemul deer",f:"The longest, skinniest country on Earth — with the driest desert, the Atacama!"},
+{n:"Colombia",c:"co",k:"South America",cap:"Bogotá",b:"Andean condor",a:"Spectacled bear",f:"Has a rainbow river! Caño Cristales turns red, yellow, green and blue in summer."},
+{n:"Ecuador",c:"ec",k:"South America",cap:"Quito",b:"Andean condor",a:"Galápagos tortoise",f:"Named after the equator — and its Galápagos Islands inspired Darwin's big ideas!"},
+{n:"Guyana",c:"gy",k:"South America",cap:"Georgetown",b:"Hoatzin (stinkbird)",a:"Jaguar",f:"Its national bird, the hoatzin, smells funny and baby hoatzins have claws on their wings!"},
+{n:"Paraguay",c:"py",k:"South America",cap:"Asunción",b:"Bare-throated bellbird",a:"Pampas fox",f:"One of the only flags with a different picture on each side!"},
+{n:"Peru",c:"pe",k:"South America",cap:"Lima",b:"Andean cock-of-the-rock",a:"Vicuña",f:"Home of Machu Picchu, a lost Inca city hidden high in the clouds!"},
+{n:"Suriname",c:"sr",k:"South America",cap:"Paramaribo",b:"Lesser kiskadee",a:"Giant otter",f:"The most forest-covered country on Earth — about 93% is jungle!"},
+{n:"Uruguay",c:"uy",k:"South America",cap:"Montevideo",b:"Southern lapwing",a:"Southern lapwing (tero)",f:"Its brave tero bird guards its nest fearlessly — a national symbol of courage!"},
+{n:"Venezuela",c:"ve",k:"South America",cap:"Caracas",b:"Venezuelan troupial",a:"Jaguar",f:"Home of Angel Falls, the tallest waterfall in the world — nearly 1 km of falling water!"},
+{n:"Australia",c:"au",k:"Oceania",cap:"Canberra",b:"Emu",a:"Red kangaroo",f:"Kangaroos and emus can't easily walk backwards — that's why they're on the coat of arms!"},
+{n:"Fiji",c:"fj",k:"Oceania",cap:"Suva",b:"Collared lory",a:"Fiji banded iguana",f:"Made of over 330 islands — and famous for the world's friendliest 'Bula!' hello."},
+{n:"Kiribati",c:"ki",k:"Oceania",cap:"Tarawa",b:"Great frigatebird",a:"Frigatebird",f:"The first country in the world to welcome each new day and new year!"},
+{n:"Marshall Islands",c:"mh",k:"Oceania",cap:"Majuro",b:"White tern",a:"Green sea turtle",f:"Its sailors invented amazing stick charts to read ocean waves like maps!"},
+{n:"Micronesia",c:"fm",k:"Oceania",cap:"Palikir",b:"Micronesian pigeon",a:"Coconut crab",f:"Home of Nan Madol, a mysterious ancient city built on coral islands!"},
+{n:"Nauru",c:"nr",k:"Oceania",cap:"Yaren",b:"Nauru reed warbler",a:"Frigatebird",f:"The world's smallest island country — you can drive around it in 30 minutes!"},
+{n:"New Zealand",c:"nz",k:"Oceania",cap:"Wellington",b:"Kiwi",a:"Kiwi",f:"People are nicknamed 'Kiwis' after their fuzzy, flightless national bird!"},
+{n:"Palau",c:"pw",k:"Oceania",cap:"Ngerulmud",b:"Palau fruit dove",a:"Dugong",f:"Has a magical lake where you can swim with millions of harmless golden jellyfish!"},
+{n:"Papua New Guinea",c:"pg",k:"Oceania",cap:"Port Moresby",b:"Raggiana bird-of-paradise",a:"Tree kangaroo",f:"Over 800 languages are spoken here — more than anywhere else on Earth!"},
+{n:"Samoa",c:"ws",k:"Oceania",cap:"Apia",b:"Tooth-billed pigeon (manumea)",a:"Manumea",f:"Its rare manumea bird is a living relative of the dodo!"},
+{n:"Solomon Islands",c:"sb",k:"Oceania",cap:"Honiara",b:"Sanford's sea eagle",a:"Saltwater crocodile",f:"Nearly 1,000 islands with some of the most colorful coral reefs on the planet!"},
+{n:"Tonga",c:"to",k:"Oceania",cap:"Nukuʻalofa",b:"Pacific kingfisher",a:"Flying fox (fruit bat)",f:"The only kingdom in the Pacific — humpback whales visit its warm waters every year!"},
+{n:"Tuvalu",c:"tv",k:"Oceania",cap:"Funafuti",b:"White tern",a:"Green sea turtle",f:"One of the tiniest, most remote countries — its internet address '.tv' is world-famous!"},
+{n:"Vanuatu",c:"vu",k:"Oceania",cap:"Port Vila",b:"Vanuatu megapode",a:"Dugong",f:"Home of 'land diving' — the original bungee jump, done with jungle vines!"},
+];
+
+/* EXTRA[code] = [population, language(s), currency, hello, famous food, famous landmark] */
+const EXTRA = {
+dz:["~46 million","Arabic & Tamazight","Algerian dinar","Salam","Couscous","Casbah of Algiers"],
+ao:["~36 million","Portuguese","Kwanza","Olá","Muamba de galinha (chicken stew)","Kalandula Falls"],
+bj:["~14 million","French","West African CFA franc","Bonjour","Akassa with sauce","Ganvié stilt village"],
+bw:["~2.7 million","English & Setswana","Pula","Dumela","Seswaa (shredded beef)","Okavango Delta"],
+bf:["~23 million","French & Mooré","West African CFA franc","Bonjour","Riz gras (rich rice)","Ruins of Loropéni"],
+bi:["~13 million","Kirundi & French","Burundian franc","Amahoro","Beans & plantains","Lake Tanganyika shores"],
+cv:["~500,000","Portuguese & Creole","Cape Verdean escudo","Olá","Cachupa (corn stew)","Pico do Fogo volcano"],
+cm:["~28 million","French & English","Central African CFA franc","Bonjour","Ndolé (bitterleaf stew)","Mount Cameroon"],
+cf:["~6 million","Sango & French","Central African CFA franc","Bara ala","Cassava with gozo","Dzanga-Sangha rainforest"],
+td:["~18 million","Arabic & French","Central African CFA franc","Salam","Boule (millet dough)","Lakes of Ounianga"],
+km:["~900,000","Comorian, Arabic & French","Comorian franc","Salam","Vanilla lobster","Mount Karthala volcano"],
+cg:["~6 million","French","Central African CFA franc","Bonjour","Poulet moambé","Odzala rainforest park"],
+cd:["~102 million","French & Lingala","Congolese franc","Mbote","Fufu with pondu","Virunga National Park"],
+ci:["~29 million","French","West African CFA franc","Bonjour","Attiéké with fish","Basilica of Yamoussoukro"],
+dj:["~1.1 million","French & Arabic","Djiboutian franc","Salam","Skoudehkaris (spiced rice)","Lake Assal salt lake"],
+eg:["~113 million","Arabic","Egyptian pound","Ahlan","Koshari","Pyramids of Giza"],
+gq:["~1.7 million","Spanish, French & Portuguese","Central African CFA franc","Hola","Fish stew","Pico Basilé volcano"],
+er:["~3.7 million","Tigrinya & Arabic","Nakfa","Selam","Injera with zigni","Art deco city of Asmara"],
+sz:["~1.2 million","Swazi & English","Lilangeni","Sawubona","Sishwala porridge","Mlilwane Wildlife Sanctuary"],
+et:["~127 million","Amharic","Birr","Selam","Injera with doro wat","Rock churches of Lalibela"],
+ga:["~2.4 million","French","Central African CFA franc","Bonjour","Nyembwe chicken","Loango National Park"],
+gm:["~2.8 million","English","Dalasi","Salaam","Domoda (peanut stew)","Kunta Kinteh Island"],
+gh:["~34 million","English & Twi","Cedi","Akwaaba (welcome!)","Jollof rice","Cape Coast Castle"],
+gn:["~14 million","French","Guinean franc","Bonjour","Rice with peanut sauce","Mount Nimba"],
+gw:["~2.2 million","Portuguese & Creole","West African CFA franc","Olá","Jollof rice","Bijagós Islands"],
+ke:["~55 million","Swahili & English","Kenyan shilling","Jambo","Ugali with nyama choma","Maasai Mara reserve"],
+ls:["~2.3 million","Sesotho & English","Loti","Lumela","Papa (maize porridge)","Maletsunyane Falls"],
+lr:["~5.4 million","English","Liberian dollar","Hello","Rice with palm butter","Sapo National Park"],
+ly:["~7 million","Arabic","Libyan dinar","Salam","Bazin (dough with sauce)","Roman ruins of Leptis Magna"],
+mg:["~30 million","Malagasy & French","Ariary","Salama","Romazava (beef stew)","Avenue of the Baobabs"],
+mw:["~21 million","Chichewa & English","Malawian kwacha","Moni","Chambo fish with nsima","Lake Malawi"],
+ml:["~23 million","Bambara & French","West African CFA franc","I ni ce","Peanut stew","Great Mosque of Djenné"],
+mr:["~4.9 million","Arabic","Ouguiya","Salam","Thieboudienne (fish & rice)","Ancient city of Chinguetti"],
+mu:["~1.3 million","English, French & Creole","Mauritian rupee","Bonzour","Dholl puri","Seven Coloured Earths"],
+ma:["~38 million","Arabic & Tamazight","Moroccan dirham","Salam","Tagine","Blue city of Chefchaouen"],
+mz:["~34 million","Portuguese","Metical","Olá","Piri-piri chicken","Bazaruto Archipelago"],
+na:["~2.6 million","English","Namibian dollar","Hello","Kapana (grilled beef)","Sossusvlei sand dunes"],
+ne:["~27 million","French & Hausa","West African CFA franc","Bonjour","Millet porridge","W National Park"],
+ng:["~224 million","English","Naira","Hello / Sannu","Jollof rice & suya","Zuma Rock"],
+rw:["~14 million","Kinyarwanda","Rwandan franc","Muraho","Isombe (cassava leaves)","Volcanoes National Park"],
+st:["~230,000","Portuguese","Dobra","Olá","Calulu fish stew","Pico Cão Grande rock tower"],
+sn:["~18 million","French & Wolof","West African CFA franc","Nanga def","Thieboudienne","Pink Lake Retba"],
+sc:["~100,000","Creole, English & French","Seychellois rupee","Bonzour","Fish curry","Vallée de Mai palm forest"],
+sl:["~8.6 million","English & Krio","Leone","Kushe","Cassava leaf stew","Tacugama chimp sanctuary"],
+so:["~18 million","Somali & Arabic","Somali shilling","Salam","Bariis (spiced rice)","Laas Geel cave paintings"],
+za:["~62 million","11 languages incl. Zulu & English","Rand","Sawubona / Hello","Braai (barbecue)","Table Mountain"],
+ss:["~11 million","English","South Sudanese pound","Salam","Kisra flatbread","Sudd wetlands"],
+sd:["~48 million","Arabic & English","Sudanese pound","Salam","Ful medames (beans)","Pyramids of Meroë"],
+tz:["~66 million","Swahili & English","Tanzanian shilling","Jambo","Ugali with fish","Kilimanjaro & Serengeti"],
+tg:["~9 million","French & Ewe","West African CFA franc","Bonjour","Fufu with sauce","Koutammakou mud-tower houses"],
+tn:["~12 million","Arabic","Tunisian dinar","Aslema","Couscous with fish","Amphitheatre of El Jem"],
+ug:["~48 million","English & Swahili","Ugandan shilling","Oli otya","Matoke (steamed banana)","Source of the Nile at Jinja"],
+zm:["~20 million","English & Bemba","Zambian kwacha","Muli bwanji","Nshima with relish","Victoria Falls"],
+zw:["~16 million","Shona, Ndebele & English","Zimbabwe gold (ZiG)","Mhoro","Sadza with stew","Great Zimbabwe ruins"],
+af:["~42 million","Dari & Pashto","Afghani","Salam","Kabuli pulao","Band-e Amir blue lakes"],
+am:["~3 million","Armenian","Dram","Barev","Khorovats (barbecue)","Lake Sevan & Garni Temple"],
+az:["~10 million","Azerbaijani","Manat","Salam","Plov (saffron rice)","Flame Towers of Baku"],
+bh:["~1.5 million","Arabic","Bahraini dinar","Salam","Machboos (spiced rice)","Bahrain Fort & Tree of Life"],
+bd:["~171 million","Bengali","Taka","Nomoshkar / Salam","Hilsa fish curry","Sundarbans mangrove forest"],
+bt:["~800,000","Dzongkha","Ngultrum","Kuzu zangpo","Ema datshi (chili cheese)","Tiger's Nest Monastery"],
+bn:["~460,000","Malay","Brunei dollar","Salam","Ambuyat (sago paste)","Omar Ali Saifuddien Mosque"],
+kh:["~17 million","Khmer","Riel","Chum reap suor","Fish amok","Angkor Wat"],
+cn:["~1.4 billion","Mandarin Chinese","Yuan (renminbi)","Nǐ hǎo","Dumplings (jiaozi)","Great Wall of China"],
+cy:["~1.3 million","Greek & Turkish","Euro","Yassas / Merhaba","Halloumi cheese","Tombs of the Kings, Paphos"],
+ge:["~3.7 million","Georgian","Lari","Gamarjoba","Khachapuri (cheese bread)","Old Tbilisi & Kazbegi peaks"],
+in:["~1.43 billion","Hindi, English + 20 more","Indian rupee","Namaste","Biryani & dosa","Taj Mahal"],
+id:["~278 million","Indonesian","Rupiah","Halo","Nasi goreng","Borobudur Temple"],
+ir:["~89 million","Persian (Farsi)","Rial","Salâm","Kebab with saffron rice","Naqsh-e Jahan Square, Isfahan"],
+iq:["~45 million","Arabic & Kurdish","Iraqi dinar","Salam","Masgouf (grilled fish)","Ziggurat of Ur"],
+il:["~9.8 million","Hebrew","Shekel","Shalom","Falafel & hummus","Old City of Jerusalem"],
+jp:["~124 million","Japanese","Yen","Konnichiwa","Sushi & ramen","Mount Fuji"],
+jo:["~11 million","Arabic","Jordanian dinar","Salam","Mansaf (lamb & rice)","Petra"],
+kz:["~20 million","Kazakh & Russian","Tenge","Sälem","Beshbarmak (noodles & meat)","Charyn Canyon"],
+kw:["~4.3 million","Arabic","Kuwaiti dinar","Salam","Machboos","Kuwait Towers"],
+kg:["~7 million","Kyrgyz & Russian","Som","Salam","Beshbarmak","Lake Issyk-Kul"],
+la:["~7.6 million","Lao","Kip","Sabaidee","Sticky rice & laap","Kuang Si Falls"],
+lb:["~5.5 million","Arabic","Lebanese pound","Marhaba","Tabbouleh & manakish","Jeita Grotto caves"],
+my:["~34 million","Malay","Ringgit","Apa khabar","Nasi lemak","Petronas Twin Towers"],
+mv:["~520,000","Dhivehi","Rufiyaa","Assalaamu alaikum","Garudhiya (fish soup)","Coral atolls & glowing beaches"],
+mn:["~3.4 million","Mongolian","Tögrög","Sain baina uu","Buuz (dumplings)","Gobi Desert & giant Genghis Khan statue"],
+mm:["~54 million","Burmese","Kyat","Mingalaba","Mohinga (noodle soup)","Bagan temple plain"],
+np:["~30 million","Nepali","Nepalese rupee","Namaste","Dal bhat & momos","Mount Everest"],
+kp:["~26 million","Korean","North Korean won","Annyeong hasimnikka","Naengmyeon (cold noodles)","Mount Paektu"],
+om:["~4.6 million","Arabic","Omani rial","Salam","Shuwa (slow-roasted lamb)","Wahiba Sands desert"],
+ps:["~5.5 million","Arabic","Shekel & Jordanian dinar","Salam","Musakhan (chicken flatbread)","Church of the Nativity, Bethlehem"],
+pk:["~240 million","Urdu & English","Pakistani rupee","Assalam o alaikum","Biryani & nihari","K2, world's 2nd-highest peak"],
+ph:["~117 million","Filipino & English","Peso","Kumusta","Adobo","Chocolate Hills of Bohol"],
+qa:["~2.7 million","Arabic","Qatari riyal","Salam","Machboos","Museum of Islamic Art, Doha"],
+sa:["~36 million","Arabic","Saudi riyal","Salam","Kabsa (spiced rice)","Ancient city of Al-Ula"],
+sg:["~5.9 million","English, Malay, Mandarin & Tamil","Singapore dollar","Hello / Nǐ hǎo","Chicken rice","Gardens by the Bay"],
+kr:["~52 million","Korean","Won","Annyeonghaseyo","Kimchi & bulgogi","Gyeongbokgung Palace"],
+lk:["~22 million","Sinhala & Tamil","Sri Lankan rupee","Ayubowan","Rice & curry with hoppers","Sigiriya Lion Rock"],
+sy:["~23 million","Arabic","Syrian pound","Salam","Kibbeh","Ancient city of Palmyra"],
+tw:["~23 million","Mandarin Chinese","New Taiwan dollar","Nǐ hǎo","Bubble tea & beef noodles","Taipei 101 tower"],
+tj:["~10 million","Tajik","Somoni","Salom","Qurutob (bread salad)","Pamir Mountains"],
+th:["~72 million","Thai","Baht","Sawasdee","Pad thai","Grand Palace, Bangkok"],
+tl:["~1.4 million","Tetum & Portuguese","US dollar","Bondia","Ikan pepes (spiced fish)","Cristo Rei statue, Dili"],
+tr:["~85 million","Turkish","Turkish lira","Merhaba","Kebab & baklava","Cappadocia's fairy chimneys"],
+tm:["~6.5 million","Turkmen","Manat","Salam","Palaw (pilaf)","Darvaza 'Door to Hell' crater"],
+ae:["~9.5 million","Arabic","UAE dirham","Salam","Shawarma & machboos","Burj Khalifa"],
+uz:["~35 million","Uzbek","So'm","Salom","Plov","Registan Square, Samarkand"],
+vn:["~99 million","Vietnamese","Dong","Xin chào","Pho (noodle soup)","Ha Long Bay"],
+ye:["~34 million","Arabic","Yemeni rial","Salam","Saltah (stew)","Dragon's blood trees of Socotra"],
+al:["~2.8 million","Albanian","Lek","Përshëndetje","Byrek (savory pie)","Berat, city of a thousand windows"],
+ad:["~80,000","Catalan","Euro","Hola","Escudella (stew)","Pyrenees mountain villages"],
+at:["~9 million","German","Euro","Hallo / Grüß Gott","Wiener schnitzel","Schönbrunn Palace"],
+by:["~9.2 million","Belarusian & Russian","Belarusian ruble","Pryvitanne","Draniki (potato pancakes)","Mir Castle"],
+be:["~11.7 million","Dutch, French & German","Euro","Hallo / Bonjour","Waffles & fries","Grand Place, Brussels"],
+ba:["~3.2 million","Bosnian, Croatian & Serbian","Convertible mark","Zdravo","Ćevapi (grilled meat)","Stari Most bridge, Mostar"],
+bg:["~6.4 million","Bulgarian","Lev","Zdravei","Banitsa (cheese pastry)","Rila Monastery"],
+hr:["~3.8 million","Croatian","Euro","Bok","Black risotto","Dubrovnik old town walls"],
+cz:["~10.8 million","Czech","Czech koruna","Ahoj","Svíčková (beef & dumplings)","Charles Bridge, Prague"],
+dk:["~5.9 million","Danish","Danish krone","Hej","Smørrebrød (open sandwich)","Tivoli Gardens & Little Mermaid"],
+ee:["~1.4 million","Estonian","Euro","Tere","Black bread","Tallinn old town"],
+fi:["~5.6 million","Finnish & Swedish","Euro","Hei / Moi","Karelian pies","Santa Claus Village, Rovaniemi"],
+fr:["~68 million","French","Euro","Bonjour","Croissants & crêpes","Eiffel Tower"],
+de:["~84 million","German","Euro","Hallo","Pretzels & bratwurst","Neuschwanstein Castle"],
+gr:["~10.4 million","Greek","Euro","Yassas","Souvlaki & feta","Acropolis of Athens"],
+hu:["~9.6 million","Hungarian","Forint","Szia","Goulash","Hungarian Parliament, Budapest"],
+is:["~400,000","Icelandic","Icelandic króna","Halló","Skyr & fresh fish","Blue Lagoon & geysers"],
+ie:["~5.3 million","English & Irish","Euro","Dia dhuit / Hello","Irish stew","Cliffs of Moher"],
+it:["~59 million","Italian","Euro","Ciao","Pizza & pasta","Colosseum, Rome"],
+xk:["~1.7 million","Albanian & Serbian","Euro","Përshëndetje","Flia (layered pastry)","Rugova Canyon"],
+lv:["~1.9 million","Latvian","Euro","Sveiki","Grey peas with bacon","Old Riga"],
+li:["~40,000","German","Swiss franc","Hallo","Käsknöpfle (cheese noodles)","Vaduz Castle"],
+lt:["~2.9 million","Lithuanian","Euro","Labas","Cepelinai (potato dumplings)","Trakai Island Castle"],
+lu:["~700,000","Luxembourgish, French & German","Euro","Moien","Judd mat Gaardebounen (pork & beans)","Old fortress of Luxembourg City"],
+mt:["~540,000","Maltese & English","Euro","Bongu","Pastizzi (flaky pastry)","Mdina, the Silent City"],
+md:["~2.5 million","Romanian","Moldovan leu","Bună","Mămăligă (corn porridge)","Cricova underground tunnels"],
+mc:["~39,000","French","Euro","Bonjour","Barbagiuan (stuffed pastry)","Prince's Palace of Monaco"],
+me:["~620,000","Montenegrin","Euro","Zdravo","Kačamak (potato-corn mash)","Bay of Kotor"],
+nl:["~17.8 million","Dutch","Euro","Hallo","Stroopwafels & cheese","Windmills of Kinderdijk"],
+mk:["~1.8 million","Macedonian & Albanian","Denar","Zdravo","Tavče gravče (baked beans)","Lake Ohrid"],
+no:["~5.5 million","Norwegian","Norwegian krone","Hei","Salmon & brown cheese","Geirangerfjord"],
+pl:["~37 million","Polish","Złoty","Cześć","Pierogi (dumplings)","Wawel Castle, Kraków"],
+pt:["~10.4 million","Portuguese","Euro","Olá","Pastéis de nata (custard tarts)","Belém Tower, Lisbon"],
+ro:["~19 million","Romanian","Romanian leu","Bună","Sarmale (cabbage rolls)","Bran 'Dracula's' Castle"],
+ru:["~144 million","Russian","Russian ruble","Privet","Borscht & pelmeni","Saint Basil's Cathedral, Moscow"],
+sm:["~34,000","Italian","Euro","Ciao","Torta Tre Monti (layer cake)","Three Towers of Monte Titano"],
+rs:["~6.6 million","Serbian","Serbian dinar","Zdravo","Ćevapi & kajmak","Belgrade Fortress"],
+sk:["~5.4 million","Slovak","Euro","Ahoj","Bryndzové halušky (cheese dumplings)","Spiš Castle"],
+si:["~2.1 million","Slovene","Euro","Živjo","Potica (rolled cake)","Lake Bled island church"],
+es:["~48 million","Spanish","Euro","Hola","Paella & tapas","Sagrada Família, Barcelona"],
+se:["~10.5 million","Swedish","Swedish krona","Hej","Meatballs & cinnamon buns","Gamla Stan, Stockholm"],
+ch:["~8.8 million","German, French, Italian & Romansh","Swiss franc","Grüezi / Bonjour","Fondue & chocolate","The Matterhorn"],
+ua:["~37 million","Ukrainian","Hryvnia","Pryvit","Borscht & varenyky","Kyiv's golden-domed churches"],
+gb:["~68 million","English","Pound sterling","Hello","Fish and chips","Big Ben & Stonehenge"],
+va:["~800 people","Italian & Latin","Euro","Salve","Italian cuisine","St. Peter's Basilica"],
+ag:["~100,000","English","East Caribbean dollar","Hello","Fungee & pepperpot","Nelson's Dockyard"],
+bs:["~410,000","English","Bahamian dollar","Hello","Conch fritters","Pig Beach, Exuma"],
+bb:["~280,000","English","Barbadian dollar","Hello","Flying fish & cou-cou","Harrison's Cave"],
+bz:["~410,000","English","Belize dollar","Hello","Rice & beans with stew chicken","Great Blue Hole"],
+ca:["~40 million","English & French","Canadian dollar","Hello / Bonjour","Poutine & maple syrup","Niagara Falls"],
+cr:["~5.2 million","Spanish","Colón","Hola / Pura vida","Gallo pinto","Arenal Volcano"],
+cu:["~11 million","Spanish","Cuban peso","Hola","Ropa vieja","Old Havana"],
+dm:["~70,000","English & Creole","East Caribbean dollar","Hello","Callaloo soup","Boiling Lake"],
+do:["~11.3 million","Spanish","Dominican peso","Hola","La bandera (rice, beans & meat)","Colonial Zone, Santo Domingo"],
+sv:["~6.3 million","Spanish","US dollar","Hola","Pupusas","Santa Ana volcano"],
+gd:["~110,000","English","East Caribbean dollar","Hello","Oil down (one-pot stew)","Underwater sculpture park"],
+gt:["~18 million","Spanish + Mayan languages","Quetzal","Hola","Pepián stew","Tikal Mayan pyramids"],
+ht:["~11.7 million","Haitian Creole & French","Gourde","Bonjou","Griot (fried pork)","Citadelle Laferrière fortress"],
+hn:["~10.6 million","Spanish","Lempira","Hola","Baleadas","Copán Mayan ruins"],
+jm:["~2.8 million","English & Patois","Jamaican dollar","Wah gwaan / Hello","Jerk chicken & ackee","Dunn's River Falls"],
+mx:["~128 million","Spanish","Mexican peso","Hola","Tacos & tamales","Chichén Itzá pyramid"],
+ni:["~7 million","Spanish","Córdoba","Hola","Gallo pinto","Ometepe volcano island"],
+pa:["~4.5 million","Spanish","Balboa & US dollar","Hola","Sancocho (chicken soup)","Panama Canal"],
+kn:["~50,000","English","East Caribbean dollar","Hello","Stewed saltfish","Brimstone Hill Fortress"],
+lc:["~180,000","English & Creole","East Caribbean dollar","Hello","Green figs & saltfish","The Pitons"],
+vc:["~100,000","English","East Caribbean dollar","Hello","Roasted breadfruit & jackfish","Tobago Cays reefs"],
+tt:["~1.5 million","English","Trinidad & Tobago dollar","Hello","Doubles (chickpea flatbread)","Pitch Lake"],
+us:["~335 million","English","US dollar","Hello","Hamburgers & apple pie","Statue of Liberty & Grand Canyon"],
+ar:["~46 million","Spanish","Argentine peso","Hola","Asado & empanadas","Iguazú Falls"],
+bo:["~12 million","Spanish, Quechua & Aymara","Boliviano","Hola","Salteñas (juicy pastries)","Salar de Uyuni salt flat"],
+br:["~216 million","Portuguese","Real","Olá / Oi","Feijoada","Christ the Redeemer, Rio"],
+cl:["~19.6 million","Spanish","Chilean peso","Hola","Empanadas & cazuela","Easter Island moai statues"],
+co:["~52 million","Spanish","Colombian peso","Hola","Arepas & bandeja paisa","Caño Cristales rainbow river"],
+ec:["~18 million","Spanish & Kichwa","US dollar","Hola","Ceviche & llapingachos","Galápagos Islands"],
+gy:["~800,000","English","Guyanese dollar","Hello","Pepperpot","Kaieteur Falls"],
+py:["~6.9 million","Spanish & Guaraní","Guaraní","Hola / Mba'éichapa","Sopa paraguaya (corn bread)","Jesuit ruins of Trinidad"],
+pe:["~34 million","Spanish & Quechua","Sol","Hola","Ceviche & lomo saltado","Machu Picchu"],
+sr:["~620,000","Dutch","Surinamese dollar","Hallo","Pom (chicken casserole)","Central Suriname rainforest"],
+uy:["~3.4 million","Spanish","Uruguayan peso","Hola","Chivito sandwich","Casapueblo, Punta del Este"],
+ve:["~28 million","Spanish","Bolívar","Hola","Arepas & pabellón criollo","Angel Falls"],
+au:["~26 million","English","Australian dollar","G'day","Meat pies & lamingtons","Sydney Opera House & Great Barrier Reef"],
+fj:["~900,000","Fijian, English & Fiji Hindi","Fijian dollar","Bula","Kokoda (coconut fish)","Coral Coast beaches"],
+ki:["~130,000","Gilbertese & English","Australian dollar","Mauri","Fresh tuna & breadfruit","Kiritimati (Christmas Island) atoll"],
+mh:["~40,000","Marshallese & English","US dollar","Iakwe","Coconut & fresh fish","Majuro Atoll lagoon"],
+fm:["~110,000","English + local languages","US dollar","Kaselehlie","Breadfruit & reef fish","Nan Madol ruins"],
+nr:["~12,000 people","Nauruan & English","Australian dollar","Ekamawir omo","Coconut fish","Buada Lagoon"],
+nz:["~5.2 million","English & Māori","New Zealand dollar","Kia ora","Hāngī feast & pavlova","Milford Sound & Hobbiton"],
+pw:["~18,000 people","Palauan & English","US dollar","Alii","Taro & fresh fish","Jellyfish Lake & Rock Islands"],
+pg:["~10 million","Tok Pisin, English + 800 more","Kina","Halo","Mumu (earth-oven feast)","Kokoda Track & Mount Wilhelm"],
+ws:["~220,000","Samoan & English","Tala","Talofa","Palusami (coconut & taro leaves)","To Sua Ocean Trench"],
+sb:["~720,000","English & Pijin","Solomon Islands dollar","Halo","Fish with cassava","Marovo Lagoon"],
+to:["~100,000","Tongan & English","Paʻanga","Mālō e lelei","Lū pulu (taro-leaf parcels)","Haʻamonga ʻa Maui stone gate"],
+tv:["~11,000 people","Tuvaluan & English","Australian dollar","Tālofa","Pulaka & coconut fish","Funafuti lagoon"],
+vu:["~320,000","Bislama, English & French","Vatu","Halo","Laplap (baked root pudding)","Mount Yasur volcano"],
+};
+
+/* ---- Live population data (World Bank open data API — official UN/census figures) ---- */
+let LIVEPOP = {};
+function fmtPop(v){
+  if(v>=1e9) return (v/1e9).toFixed(2)+" billion";
+  if(v>=1e6) return (v/1e6).toFixed(1)+" million";
+  return v.toLocaleString();
+}
+fetch("https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&mrnev=1&per_page=400")
+  .then(r=>r.json())
+  .then(j=>{
+    (j[1]||[]).forEach(row=>{
+      if(row.value!=null && row.country && row.country.id)
+        LIVEPOP[row.country.id.toLowerCase()] = { v:row.value, y:row.date };
+    });
+    const w = LIVEPOP["1w"]; // World Bank code for the whole world
+    if(w) document.getElementById("worldpop").textContent =
+      "🌎 World population: "+fmtPop(w.v)+" people (official "+w.y+" estimate)";
+  })
+  .catch(()=>{ /* offline — fall back to built-in approximate figures */ });
+
+const CONTINENTS = ["Africa","Asia","Europe","North America","South America","Oceania"];
+const CEMOJI = {"Africa":"🦁","Asia":"🐼","Europe":"🏰","North America":"🦅","South America":"🦜","Oceania":"🦘"};
+/* Verified against Wikipedia's List of national birds / List of national animals (cite official gov sources) */
+const OFFB = new Set(["af","al","ao","ag","ar","bs","bh","bd","be","bz","bt","bo","bw","br","kh","cl","co","cr","cu","dk","dm","do","ec","eg","sv","ee","sz","gd","gt","gy","ht","hn","hu","is","in","id","ir","il","jm","jp","jo","lv","lr","lt","lu","my","mt","mu","mx","mn","na","np","ni","ng","kp","no","pk","pw","ps","pa","pe","pg","py","ph","pl","ro","rs","sc","za","lk","th","tt","ug","ae","us","ve","ye","zm","zw"]);
+const OFFA = new Set(["dz","ag","az","bd","bs","bz","bw","kh","ca","cr","dk","ee","fi","hn","in","id","lb","lv","my","np","pk","ph","qa","sa","za","tz","th","ae","us","kp"]);
+/* Live country snapshot from Wikipedia's REST API (free, no key, updated as Wikipedia updates) */
+const WIKI = {"Congo (Republic)":"Republic of the Congo","DR Congo":"Democratic Republic of the Congo","Georgia":"Georgia (country)","Ireland":"Republic of Ireland","Micronesia":"Federated States of Micronesia","Palestine":"State of Palestine","Côte d'Ivoire":"Ivory Coast","Cabo Verde":"Cape Verde","Timor-Leste":"East Timor","Bahamas":"The Bahamas","Gambia":"The Gambia"};
+function loadWiki(d){
+  const t = (WIKI[d.n]||d.n).replace(/ /g,"_");
+  fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t))
+    .then(r=>r.json())
+    .then(j=>{
+      const box = document.getElementById("wikibox");
+      if(!box || !j || !j.extract) return;
+      let txt = j.extract;
+      const parts = txt.split(". ");
+      if(parts.length>2) txt = parts.slice(0,2).join(". ")+".";
+      const link = (j.content_urls && j.content_urls.desktop) ? j.content_urls.desktop.page : "https://en.wikipedia.org/wiki/"+t;
+      box.innerHTML = `<div class="factrow" style="background:#eef7ff"><div class="emoji">📖</div><div><div class="label">Live snapshot from Wikipedia</div><div class="value">${txt} <a href="${link}" target="_blank" rel="noopener">Read more →</a></div></div></div>`;
+    }).catch(()=>{});
+}
+let activeTab = "All";
+
+function flagUrl(c,w){ return "https://flagcdn.com/w"+w+"/"+c+".png"; }
+
+function buildTabs(){
+  const tabs = ["All",...CONTINENTS];
+  document.getElementById("tabs").innerHTML = tabs.map(t=>
+    `<button class="tab ${t===activeTab?'active':''}" onclick="setTab('${t}')">${t==="All"?"🌐 All":CEMOJI[t]+" "+t}</button>`).join("");
+}
+function setTab(t){ activeTab=t; document.getElementById("search").value=""; render(); }
+
+function render(){
+  buildTabs();
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const main = document.getElementById("main");
+  let shown = 0, html = "";
+  const conts = activeTab==="All" ? CONTINENTS : [activeTab];
+  for(const cont of conts){
+    const list = DATA.filter(d=>d.k===cont && (!q || d.n.toLowerCase().includes(q)));
+    if(!list.length) continue;
+    shown += list.length;
+    html += `<div class="continent-title">${CEMOJI[cont]} ${cont} (${list.length})</div><div class="grid">`;
+    html += list.map(d=>{
+      const i = DATA.indexOf(d);
+      return `<div class="card" role="button" tabindex="0" aria-label="Learn about ${d.n}"
+        onclick="openModal(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal(${i})}">
+        <img loading="lazy" src="${flagUrl(d.c,160)}" alt="Flag of ${d.n}">
+        <div class="name">${d.n}</div></div>`;
+    }).join("");
+    html += `</div>`;
+  }
+  main.innerHTML = html || "<p style='text-align:center;padding:40px'>No countries found 😢 Try another name!</p>";
+  document.getElementById("count").textContent = shown + " countries";
+}
+
+/* ---- Famous landmarks — live from Wikipedia & Wikimedia Commons ----
+   Looks up each country's famous landmark on Wikipedia and shows its photo
+   + a short description. Photos are shown ONLY if they carry a verified free
+   license (public domain / CC), with author + license credited — non-free
+   (fair-use) images are excluded, so the page stays safe to publish commercially. */
+const FREE_LIC = /\bcc\b|cc[- ]by|public domain|\bpd\b|attribution/i;
+async function landmarkCard(q){
+  try{
+    const s = await (await fetch("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="
+      + encodeURIComponent(q)
+      + "&gsrlimit=1&prop=pageimages%7Cextracts%7Cinfo&piprop=name&inprop=url&exintro&explaintext&format=json&origin=*")).json();
+    const page = (s.query && s.query.pages) ? Object.values(s.query.pages)[0] : null;
+    if(!page) return "";
+    let imgHtml = "";
+    if(page.pageimage){
+      const f = await (await fetch("https://en.wikipedia.org/w/api.php?action=query&titles="
+        + encodeURIComponent("File:"+page.pageimage)
+        + "&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=480&format=json&origin=*")).json();
+      const fp = (f.query && f.query.pages) ? Object.values(f.query.pages)[0] : null;
+      const ii = fp && fp.imageinfo && fp.imageinfo[0];
+      if(ii){
+        const md = ii.extmetadata || {};
+        const lic = (md.LicenseShortName && md.LicenseShortName.value) || "";
+        if(FREE_LIC.test(lic)){
+          let artist = ((md.Artist && md.Artist.value) || "Unknown author").replace(/<[^>]*>/g,"").trim().slice(0,45) || "Unknown author";
+          imgHtml = `<img loading="lazy" src="${ii.thumburl||ii.url}" alt="${page.title}">`
+            + `<div class="credit"><a href="${ii.descriptionurl}" target="_blank" rel="noopener">📷 ${artist} · ${lic}</a></div>`;
+        }
+      }
+    }
+    let extract = (page.extract || "").split(". ").slice(0,2).join(". ");
+    if(extract && !/[.!?]$/.test(extract)) extract += ".";
+    return `<div class="landmark">${imgHtml}<div class="lm-body"><b>${page.title}</b>`
+      + `<p>${extract} <a href="${page.fullurl}" target="_blank" rel="noopener">Read more →</a></p></div></div>`;
+  }catch(e){ return ""; }
+}
+function loadGallery(d){
+  const lm = (EXTRA[d.c] && EXTRA[d.c][5]) || "";
+  if(!lm) return;
+  const names = lm.replace(/["“”']/g,"").split(" & ").slice(0,2);
+  Promise.all(names.map(n=>landmarkCard(n))).then(cards=>{
+    const html = cards.join("");
+    const box = document.getElementById("gallerybox");
+    if(!box || !html) return;
+    box.innerHTML = '<div class="factrow" style="display:block;background:#fff">'
+      + '<div class="label">🏰 Famous landmarks — live from Wikipedia</div>' + html + '</div>';
+  });
+}
+
+/* ---- Pronunciation (browser built-in voice, free & offline) ---- */
+function say(t){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "en-US";
+  u.rate = 0.9; /* a little slower, easier for kids */
+  speechSynthesis.speak(u);
+}
+function sayCountry(i, part){
+  const d = DATA[i];
+  const clean = s => s.replace(/\([^)]*\)/g,"").replace(/&/g," and ").trim();
+  let t = d.n;
+  if(part==="cap") t = "The capital of "+d.n+" is "+clean(d.cap);
+  if(part==="all") t = d.n+". The capital city is "+clean(d.cap)+". Its bird is the "+clean(d.b)+". Its animal is the "+clean(d.a)+". "+d.f;
+  say(t);
+}
+
+function openModal(i){
+  const d = DATA[i];
+  const x = EXTRA[d.c] || [];
+  const lp = LIVEPOP[d.c];
+  const popVal = lp ? fmtPop(lp.v)+" ("+lp.y+" official)" : x[0];
+  const small = (emoji,label,val)=> val ? `<div class="factrow"><div class="emoji">${emoji}</div><div><div class="label">${label}</div><div class="value">${val}</div></div></div>` : "";
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <img class="bigflag" src="${flagUrl(d.c,320)}" alt="Flag of ${d.n}">
+    <h2>${d.n} <button class="say" aria-label="Hear the name" onclick="sayCountry(${i},'n')">🔊</button></h2>
+    <span class="continent-tag">${CEMOJI[d.k]} ${d.k}</span>
+    <button class="readall" onclick="sayCountry(${i},'all')">🔊 Read it to me!</button>
+    <div class="factgrid">
+      ${small("🏛️","Capital",`${d.cap} <button class="say" aria-label="Hear the capital" onclick="sayCountry(${i},'cap')">🔊</button>`)}
+      ${small("👨‍👩‍👧‍👦","People",popVal)}
+      ${small("🗣️","Language",x[1])}
+      ${small("💰","Money",x[2])}
+      ${small("👋","Say hello!",x[3])}
+      ${small("🍽️","Famous food",x[4])}
+    </div>
+    <div class="factrow"><div class="emoji">🐦</div><div><div class="label">${OFFB.has(d.c)?"National bird · official ✅":"Famous bird · popular symbol"}</div><div class="value">${d.b}</div></div></div>
+    <div class="factrow"><div class="emoji">🐾</div><div><div class="label">${OFFA.has(d.c)?"National animal · official ✅":"Famous animal · popular symbol"}</div><div class="value">${d.a}</div></div></div>
+    ${x[5] ? `<div class="factrow"><div class="emoji">🏰</div><div><div class="label">Famous place</div><div class="value">${x[5]}</div></div></div>` : ""}
+    <div class="factrow"><div class="emoji">✨</div><div><div class="label">What makes it special</div><div class="value">${d.f}</div></div></div>
+    <div id="gallerybox"></div>
+    <div id="wikibox"></div>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+  loadWiki(d);
+  loadGallery(d);
+}
+function closeModal(){
+  document.getElementById("overlay").classList.remove("open");
+  document.body.style.overflow = "";
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
+/* ---- Games ---- */
+let quizAnswer = null;
+const scores = { flag:{ok:0,total:0}, cap:{ok:0,total:0} };
+const pickRandom = ()=>DATA[Math.floor(Math.random()*DATA.length)];
+
+function openGames(){
+  stopFindGame(true);
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🎮 Pick a game!</h2>
+    <div class="gamemenu">
+      <button onclick="startQuiz()">🚩 Guess the Flag<br><small>Which country does this flag belong to?</small></button>
+      <button onclick="startCapQuiz()">🏛️ Capital Quiz<br><small>Do you know the capital city?</small></button>
+      <button onclick="startFindGame()">🗺️ Find it on the Map!<br><small>Click the right country on the world map</small></button>
+    </div>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function scoreLine(s){ return `<div class="scoreline">⭐ Score: ${s.ok} / ${s.total}</div>`; }
+
+function startQuiz(){
+  const answer = pickRandom();
+  quizAnswer = answer;
+  const opts = new Set([answer.n]);
+  while(opts.size<4) opts.add(pickRandom().n);
+  const shuffled = [...opts].sort(()=>Math.random()-.5);
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🚩 Guess the Flag!</h2>
+    <img class="bigflag" src="${flagUrl(answer.c,320)}" alt="Mystery flag">
+    <div class="quizchoices">${shuffled.map(n=>
+      `<button onclick="quizPick(this,'${n.replace(/'/g,"\\'")}')">${n}</button>`).join("")}</div>
+    <div class="quizresult" id="quizresult"></div>
+    <div id="quizscore">${scoreLine(scores.flag)}</div>
+    <button class="quizbtn quiznext" onclick="startQuiz()">Next flag ➡️</button>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function quizPick(btn,name){
+  const res = document.getElementById("quizresult");
+  const buttons = btn.parentElement.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  scores.flag.total++;
+  if(name===quizAnswer.n){
+    scores.flag.ok++;
+    btn.classList.add("right");
+    res.textContent = "🎉 Correct! It's "+quizAnswer.n+"!";
+  } else {
+    btn.classList.add("wrong");
+    buttons.forEach(b=>{ if(b.textContent===quizAnswer.n) b.classList.add("right"); });
+    res.textContent = "Oops! It was "+quizAnswer.n+" 💙";
+  }
+  document.getElementById("quizscore").innerHTML = scoreLine(scores.flag);
+}
+
+function startCapQuiz(){
+  const answer = pickRandom();
+  quizAnswer = answer;
+  const opts = new Set([answer.cap]);
+  while(opts.size<4) opts.add(pickRandom().cap);
+  const shuffled = [...opts].sort(()=>Math.random()-.5);
+  document.getElementById("modal").innerHTML = `
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
+    <h2 style="margin-top:6px">🏛️ Capital Quiz</h2>
+    <img class="bigflag" src="${flagUrl(answer.c,320)}" alt="Flag of ${answer.n}">
+    <p style="text-align:center;margin-top:10px;font-size:1.15rem">What is the capital of <b>${answer.n}</b>?</p>
+    <div class="quizchoices">${shuffled.map(cp=>
+      `<button onclick="capPick(this,'${cp.replace(/'/g,"\\'")}')">${cp}</button>`).join("")}</div>
+    <div class="quizresult" id="quizresult"></div>
+    <div id="quizscore">${scoreLine(scores.cap)}</div>
+    <button class="quizbtn quiznext" onclick="startCapQuiz()">Next country ➡️</button>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function capPick(btn,cap){
+  const res = document.getElementById("quizresult");
+  const buttons = btn.parentElement.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  scores.cap.total++;
+  if(cap===quizAnswer.cap){
+    scores.cap.ok++;
+    btn.classList.add("right");
+    res.textContent = "🎉 Yes! "+quizAnswer.cap+" is the capital of "+quizAnswer.n+"!";
+  } else {
+    btn.classList.add("wrong");
+    buttons.forEach(b=>{ if(b.textContent===quizAnswer.cap) b.classList.add("right"); });
+    res.textContent = "Good try! The capital of "+quizAnswer.n+" is "+quizAnswer.cap+" 💙";
+  }
+  document.getElementById("quizscore").innerHTML = scoreLine(scores.cap);
+}
+
+/* ---- Find it on the map game ---- */
+const TOO_SMALL = new Set(["va","mc","sm","li","ad","mt","bh","mv","sc","km","cv","st","mu","ki","mh","fm","nr","pw","to","tv","ws","vu","ag","bb","dm","gd","kn","lc","vc","tt","bs","sg","bn"]);
+const FINDABLE = DATA.filter(d=>!TOO_SMALL.has(d.c));
+let findTarget = null, findScore = 0, findStreak = 0;
+const defaultHint = "🖱️ Click any country on the map to learn about it! Scroll or use + / − to zoom.";
+
+function startFindGame(){
+  closeModal();
+  setView("map");
+  findScore = 0; findStreak = 0;
+  nextFindTarget();
+}
+function nextFindTarget(){
+  findTarget = FINDABLE[Math.floor(Math.random()*FINDABLE.length)];
+  updateFindBanner("");
+}
+function updateFindBanner(msg){
+  document.querySelector(".maphint").innerHTML =
+    `🔎 Find: <span style="font-size:1.25rem">${findTarget.n}</span>
+     &nbsp;⭐ ${findScore} &nbsp;🔥 Streak: ${findStreak}
+     <button class="findbtn" onclick="nextFindTarget()">Skip ⏭️</button>
+     <button class="findbtn" style="background:#5a6b8a" onclick="stopFindGame()">Stop</button>
+     <div style="min-height:1.4em">${msg}</div>`;
+}
+function stopFindGame(silent){
+  findTarget = null;
+  const hint = document.querySelector(".maphint");
+  if(hint && !silent) hint.innerHTML = defaultHint;
+}
+function handleFindClick(code){
+  const clicked = DATA.find(d=>d.c===code.toLowerCase());
+  if(code.toLowerCase()===findTarget.c){
+    findScore++; findStreak++;
+    const found = findTarget;
+    updateFindBanner("🎉 Yes! You found "+found.n+"!");
+    setTimeout(()=>{ if(findTarget) nextFindTarget(); },1200);
+  } else {
+    findStreak = 0;
+    updateFindBanner("That's "+(clicked?clicked.n:"somewhere else")+" — keep looking! 🔍");
+  }
+}
+
+/* ---- World map view ---- */
+let mapInited = false;
+function setView(v){
+  const mapMode = v==="map";
+  document.getElementById("vFlags").classList.toggle("active",!mapMode);
+  document.getElementById("vMap").classList.toggle("active",mapMode);
+  document.getElementById("mapwrap").classList.toggle("show",mapMode);
+  for(const id of ["tabs","count","main"]) document.getElementById(id).style.display = mapMode?"none":"";
+  document.querySelector(".searchwrap").style.display = mapMode?"none":"";
+  if(!mapMode) stopFindGame();
+  if(mapMode) initMap();
+}
+function initMap(){
+  if(mapInited) return;
+  if(typeof jsVectorMap==="undefined"){
+    document.getElementById("map").innerHTML =
+      "<p style='text-align:center;padding:40px'>🌐 The map needs an internet connection to load. Please check your connection and reload the page.</p>";
+    return;
+  }
+  new jsVectorMap({
+    selector:"#map",
+    map:"world",
+    zoomButtons:true,
+    backgroundColor:"#dff2ff",
+    regionStyle:{
+      initial:{ fill:"#7bd88f", stroke:"#ffffff", strokeWidth:.4 },
+      hover:{ fill:"#ffd93d", cursor:"pointer" }
+    },
+    onRegionClick(event, code){
+      if(findTarget){ handleFindClick(code); return; }
+      const i = DATA.findIndex(d=>d.c===code.toLowerCase());
+      if(i>=0) openModal(i);
+    },
+    onRegionTooltipShow(event, tooltip, code){
+      if(findTarget){ tooltip.text("❓"); return; }
+      const d = DATA.find(x=>x.c===code.toLowerCase());
+      if(d) tooltip.text("👆 "+d.n+" — click me!");
+    }
+  });
+  mapInited = true;
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+render();
+</script>
+</body>
+</html>
