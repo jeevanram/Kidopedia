@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kidopedia 📚</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg,#ffe6a7 0%,#ffd6e8 45%,#e8f9ff 100%);
+    min-height:100vh; color:#2b3a55;
+    padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
+  }
+  header {
+    text-align:center; padding:36px 16px 24px;
+    background: linear-gradient(90deg,#f2994a,#f2c94c);
+    color:#fff; border-radius:0 0 32px 32px; box-shadow:0 6px 18px rgba(242,153,74,.35);
+  }
+  header h1 { font-size:2.4rem; letter-spacing:1px; }
+  header p { margin-top:8px; font-size:1.1rem; opacity:.95; }
+  main {
+    max-width:900px; margin:0 auto; padding:28px 18px 60px;
+  }
+  .grid {
+    display:grid; gap:20px;
+    grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
+  }
+  .card {
+    display:block; text-decoration:none; color:inherit;
+    background:#fff; border-radius:22px; padding:26px 22px;
+    box-shadow:0 6px 16px rgba(0,0,0,.08);
+    transition:transform .15s ease, box-shadow .15s ease;
+    border:3px solid transparent;
+  }
+  .card:hover, .card:focus {
+    transform:translateY(-4px);
+    box-shadow:0 12px 26px rgba(0,0,0,.14);
+    border-color:#56ccf2;
+  }
+  .card .emoji { font-size:3rem; }
+  .card h2 { margin-top:12px; font-size:1.4rem; color:#2f80ed; }
+  .card p { margin-top:8px; font-size:1rem; color:#5a6b8c; }
+  footer { text-align:center; padding:20px; color:#8a97b1; font-size:.9rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Kidopedia 📚</h1>
+    <p>Fun learning adventures for curious kids!</p>
+  </header>
+  <main>
+    <div class="grid">
+      <!-- Add a new card here for each app you build -->
+      <a class="card" href="world-flags/">
+        <div class="emoji">🌍</div>
+        <h2>World Flags Explorer</h2>
+        <p>Discover flags, maps and fun facts from countries around the world.</p>
+      </a>
+    </div>
+  </main>
+  <footer>
+    Made with ❤️ &middot; Kidopedia
+  </footer>
+</body>
+</html>
